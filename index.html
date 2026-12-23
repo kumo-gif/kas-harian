@@ -1160,7 +1160,7 @@
     @media print {
       @page {
         size: A5 portrait;
-        margin: 8mm;
+        margin: 6mm;
       }
       body {
         background: #ffffff !important;
@@ -1175,9 +1175,9 @@
       #print-area {
         display: block !important;
         font-family: 'Inter', Arial, sans-serif;
-        font-size: 9.5px;
+        font-size: 8.5px;
         color: #0f172a;
-        line-height: 1.35;
+        line-height: 1.28;
       }
     }
   </style>
@@ -2158,9 +2158,18 @@
         const t = getTotals();
         const pageWidth = doc.internal.pageSize.getWidth();
         const pageHeight = doc.internal.pageSize.getHeight();
-        const margin = 9;
+
+        // Hitung kepadatan otomatis agar selalu muat rapi dalam 1 halaman A5
+        const totalItems = state.sales.length + state.expenses.length + state.receivables.length;
+        const isUltraCompact = totalItems > 24;
+        const isCompact = totalItems > 14;
+
+        const margin = isUltraCompact ? 6 : 7;
         const contentWidth = pageWidth - margin * 2;
-        let y = 11;
+        const tableFont = isUltraCompact ? 6.2 : isCompact ? 6.8 : 7.5;
+        const cellPad = isUltraCompact ? 0.75 : isCompact ? 1.0 : 1.3;
+        const sectionTitleSize = isUltraCompact ? 7.4 : 8.2;
+        const sectionGap = isUltraCompact ? 2.4 : isCompact ? 3.2 : 4.2;
 
         const navy = [16, 42, 67];
         const slate = [71, 85, 105];
@@ -2168,194 +2177,195 @@
         const rose = [159, 18, 57];
         const indigo = [49, 46, 129];
 
-        // HEADER A5
+        let y = isUltraCompact ? 8.5 : 10;
+
+        // HEADER RINGKAS (1 baris judul + tanggal, tanpa kotak KPI duplikat)
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
+        doc.setFontSize(10.5);
         doc.setTextColor(...navy);
         doc.text('LAPORAN HARIAN KAS & PENJUALAN', margin, y);
 
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8);
+        doc.setFontSize(7.8);
         doc.setTextColor(...slate);
         doc.text(formatIndonesianDate(state.date), pageWidth - margin, y, { align: 'right' });
 
-        y += 3.5;
-        doc.setDrawColor(203, 213, 225);
-        doc.setLineWidth(0.35);
+        y += 2.6;
+        doc.setDrawColor(16, 42, 67);
+        doc.setLineWidth(0.4);
         doc.line(margin, y, pageWidth - margin, y);
-        y += 4;
+        y += sectionGap + 0.5;
 
-        // 4 KOTAK RINGKASAN (2x2)
-        const boxGap = 2.5;
-        const boxW = (contentWidth - boxGap) / 2;
-        const boxH = 12;
-        const kpis = [
-          { label: 'TOTAL PENJUALAN', value: formatRp(t.salesTotal), bg: [241, 245, 249], color: navy },
-          { label: 'SISA KAS TUNAI (FISIK)', value: formatRp(t.netCash), bg: [236, 253, 245], color: emerald },
-          { label: 'TOTAL PENGELUARAN', value: formatRp(t.expensesTotal), bg: [255, 241, 242], color: rose },
-          { label: 'PEMBAYARAN PIUTANG', value: formatRp(t.receivablesTotal), bg: [238, 242, 255], color: indigo }
-        ];
-
-        kpis.forEach((k, idx) => {
-          const col = idx % 2;
-          const row = Math.floor(idx / 2);
-          const bx = margin + col * (boxW + boxGap);
-          const by = y + row * (boxH + boxGap);
-
-          doc.setFillColor(...k.bg);
-          doc.roundedRect(bx, by, boxW, boxH, 1.8, 1.8, 'F');
-
+        // 1. PENJUALAN HARIAN
+        if (state.sales.length === 0) {
+          doc.setFillColor(248, 250, 252);
+          doc.setDrawColor(226, 232, 240);
+          doc.roundedRect(margin, y - 3.2, contentWidth, 6.2, 1.2, 1.2, 'FD');
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(6.2);
-          doc.setTextColor(100, 116, 139);
-          doc.text(k.label, bx + 2.5, by + 4.2);
+          doc.setFontSize(sectionTitleSize);
+          doc.setTextColor(...navy);
+          doc.text('1. Penjualan Harian', margin + 2.5, y + 0.8);
+          doc.setFont('helvetica', 'normal');
+          doc.setTextColor(...slate);
+          doc.text('Belum ada penjualan (Rp 0)', pageWidth - margin - 2.5, y + 0.8, { align: 'right' });
+          y += 5.5 + sectionGap;
+        } else {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(sectionTitleSize);
+          doc.setTextColor(...navy);
+          doc.text('1. Penjualan Harian', margin, y);
+          y += 1.6;
 
-          doc.setFontSize(9.5);
-          doc.setTextColor(...k.color);
-          doc.text(k.value, bx + 2.5, by + 9.6);
-        });
+          const salesRows = state.sales.map((s) => [s.nota, s.method, formatRp(s.amount)]);
+          salesRows.push(
+            [
+              {
+                content: `Cash: ${formatRp(t.salesCash)}   |   TBCA/QRIS: ${formatRp(t.salesTbca)}`,
+                colSpan: 3,
+                styles: { fontStyle: 'normal', halign: 'right', fillColor: [248, 250, 252], textColor: [51, 65, 85] }
+              }
+            ],
+            [
+              { content: 'TOTAL PENJUALAN', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [226, 232, 240], textColor: navy } },
+              { content: formatRp(t.salesTotal), styles: { fontStyle: 'bold', halign: 'right', fillColor: [226, 232, 240], textColor: navy } }
+            ]
+          );
 
-        y += boxH * 2 + boxGap + 5.5;
+          doc.autoTable({
+            startY: y,
+            margin: { left: margin, right: margin, bottom: 6 },
+            head: [['No. Nota', 'Metode Bayar', 'Nominal']],
+            body: salesRows,
+            theme: 'grid',
+            styles: { fontSize: tableFont, cellPadding: cellPad, lineColor: [226, 232, 240], textColor: [15, 23, 42] },
+            headStyles: { fillColor: navy, textColor: [255, 255, 255], fontStyle: 'bold' },
+            columnStyles: {
+              0: { cellWidth: 26 },
+              2: { halign: 'right', cellWidth: 34 }
+            }
+          });
 
-        // TABEL 1: PENJUALAN HARIAN
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8.5);
-        doc.setTextColor(...navy);
-        doc.text('1. Rincian Penjualan Harian', margin, y);
-        y += 2;
-
-        const salesRows = state.sales.length
-          ? state.sales.map((s) => [s.nota, s.method, formatRp(s.amount)])
-          : [['-', 'Belum ada penjualan', 'Rp 0']];
-
-        salesRows.push(
-          [
-            { content: 'Subtotal Cash', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [248, 250, 252] } },
-            { content: formatRp(t.salesCash), styles: { fontStyle: 'bold', halign: 'right', fillColor: [248, 250, 252] } }
-          ],
-          [
-            { content: 'Subtotal TBCA / QRIS', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [248, 250, 252] } },
-            { content: formatRp(t.salesTbca), styles: { fontStyle: 'bold', halign: 'right', fillColor: [248, 250, 252] } }
-          ],
-          [
-            { content: 'TOTAL PENJUALAN', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [226, 232, 240], textColor: navy } },
-            { content: formatRp(t.salesTotal), styles: { fontStyle: 'bold', halign: 'right', fillColor: [226, 232, 240], textColor: navy } }
-          ]
-        );
-
-        doc.autoTable({
-          startY: y,
-          margin: { left: margin, right: margin },
-          head: [['No. Nota', 'Metode Bayar', 'Nominal']],
-          body: salesRows,
-          theme: 'grid',
-          styles: { fontSize: 7.5, cellPadding: 1.5, lineColor: [226, 232, 240], textColor: [15, 23, 42] },
-          headStyles: { fillColor: navy, textColor: [255, 255, 255], fontStyle: 'bold' },
-          columnStyles: {
-            0: { cellWidth: 28 },
-            2: { halign: 'right', cellWidth: 36 }
-          }
-        });
-
-        y = doc.lastAutoTable.finalY + 4.5;
-
-        // TABEL 2: PENGELUARAN
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8.5);
-        doc.setTextColor(...navy);
-        doc.text('2. Pengeluaran & Keterangan', margin, y);
-        y += 2;
-
-        const expenseRows = state.expenses.length
-          ? state.expenses.map((e) => [e.desc, e.source, formatRp(e.amount)])
-          : [['Tidak ada pengeluaran', '-', 'Rp 0']];
-
-        expenseRows.push([
-          { content: 'TOTAL PENGELUARAN', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [255, 241, 242], textColor: rose } },
-          { content: formatRp(t.expensesTotal), styles: { fontStyle: 'bold', halign: 'right', fillColor: [255, 241, 242], textColor: rose } }
-        ]);
-
-        doc.autoTable({
-          startY: y,
-          margin: { left: margin, right: margin },
-          head: [['Keterangan', 'Sumber', 'Nominal']],
-          body: expenseRows,
-          theme: 'grid',
-          styles: { fontSize: 7.5, cellPadding: 1.5, lineColor: [226, 232, 240], textColor: [15, 23, 42] },
-          headStyles: { fillColor: [136, 19, 55], textColor: [255, 255, 255], fontStyle: 'bold' },
-          columnStyles: {
-            1: { cellWidth: 22 },
-            2: { halign: 'right', cellWidth: 36 }
-          }
-        });
-
-        y = doc.lastAutoTable.finalY + 4.5;
-
-        // TABEL 3: PEMBAYARAN PIUTANG
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8.5);
-        doc.setTextColor(...navy);
-        doc.text('3. Pembayaran Piutang (Terpisah dari Omzet)', margin, y);
-        y += 2;
-
-        const recRows = state.receivables.length
-          ? state.receivables.map((r) => [r.customer, r.method, formatRp(r.amount)])
-          : [['Tidak ada pembayaran piutang', '-', 'Rp 0']];
-
-        recRows.push([
-          { content: 'TOTAL PEMBAYARAN PIUTANG', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [238, 242, 255], textColor: indigo } },
-          { content: formatRp(t.receivablesTotal), styles: { fontStyle: 'bold', halign: 'right', fillColor: [238, 242, 255], textColor: indigo } }
-        ]);
-
-        doc.autoTable({
-          startY: y,
-          margin: { left: margin, right: margin },
-          head: [['Pelanggan', 'Keterangan / Rekening', 'Nominal']],
-          body: recRows,
-          theme: 'grid',
-          styles: { fontSize: 7.5, cellPadding: 1.5, lineColor: [226, 232, 240], textColor: [15, 23, 42] },
-          headStyles: { fillColor: indigo, textColor: [255, 255, 255], fontStyle: 'bold' },
-          columnStyles: {
-            0: { cellWidth: 36 },
-            2: { halign: 'right', cellWidth: 36 }
-          }
-        });
-
-        y = doc.lastAutoTable.finalY + 5;
-
-        if (y + 22 > pageHeight - 6) {
-          doc.addPage('a5', 'portrait');
-          y = 12;
+          y = doc.lastAutoTable.finalY + sectionGap;
         }
 
-        // REKONSILIASI KAS TUNAI (SETORAN FISIK)
-        doc.setFillColor(248, 250, 252);
-        doc.setDrawColor(203, 213, 225);
-        doc.roundedRect(margin, y, contentWidth, 20, 1.8, 1.8, 'FD');
+        // 2. PENGELUARAN
+        if (state.expenses.length === 0) {
+          doc.setFillColor(255, 241, 242);
+          doc.setDrawColor(254, 205, 211);
+          doc.roundedRect(margin, y - 2.6, contentWidth, 6, 1.2, 1.2, 'FD');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(sectionTitleSize);
+          doc.setTextColor(...rose);
+          doc.text('2. Pengeluaran', margin + 2.5, y + 1.2);
+          doc.setFont('helvetica', 'normal');
+          doc.text('Tidak ada pengeluaran (Rp 0)', pageWidth - margin - 2.5, y + 1.2, { align: 'right' });
+          y += 5.5 + sectionGap;
+        } else {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(sectionTitleSize);
+          doc.setTextColor(...navy);
+          doc.text('2. Pengeluaran', margin, y);
+          y += 1.6;
 
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(7.8);
-        doc.setTextColor(...navy);
-        doc.text('REKONSILIASI KAS TUNAI (SETORAN FISIK)', margin + 3, y + 4.8);
+          const expenseRows = state.expenses.map((e) => [e.desc, e.source, formatRp(e.amount)]);
+          expenseRows.push([
+            { content: 'TOTAL PENGELUARAN', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [255, 241, 242], textColor: rose } },
+            { content: formatRp(t.expensesTotal), styles: { fontStyle: 'bold', halign: 'right', fillColor: [255, 241, 242], textColor: rose } }
+          ]);
+
+          doc.autoTable({
+            startY: y,
+            margin: { left: margin, right: margin, bottom: 6 },
+            head: [['Keterangan', 'Sumber', 'Nominal']],
+            body: expenseRows,
+            theme: 'grid',
+            styles: { fontSize: tableFont, cellPadding: cellPad, lineColor: [226, 232, 240], textColor: [15, 23, 42] },
+            headStyles: { fillColor: [136, 19, 55], textColor: [255, 255, 255], fontStyle: 'bold' },
+            columnStyles: {
+              1: { cellWidth: 20 },
+              2: { halign: 'right', cellWidth: 34 }
+            }
+          });
+
+          y = doc.lastAutoTable.finalY + sectionGap;
+        }
+
+        // 3. PEMBAYARAN PIUTANG
+        if (state.receivables.length === 0) {
+          doc.setFillColor(238, 242, 255);
+          doc.setDrawColor(199, 210, 254);
+          doc.roundedRect(margin, y - 2.6, contentWidth, 6, 1.2, 1.2, 'FD');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(sectionTitleSize);
+          doc.setTextColor(...indigo);
+          doc.text('3. Pembayaran Piutang', margin + 2.5, y + 1.2);
+          doc.setFont('helvetica', 'normal');
+          doc.text('Tidak ada piutang masuk (Rp 0)', pageWidth - margin - 2.5, y + 1.2, { align: 'right' });
+          y += 5.5 + sectionGap;
+        } else {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(sectionTitleSize);
+          doc.setTextColor(...navy);
+          doc.text('3. Pembayaran Piutang', margin, y);
+          y += 1.6;
+
+          const recRows = state.receivables.map((r) => [r.customer, r.method, formatRp(r.amount)]);
+          recRows.push([
+            { content: 'TOTAL PEMBAYARAN PIUTANG', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [238, 242, 255], textColor: indigo } },
+            { content: formatRp(t.receivablesTotal), styles: { fontStyle: 'bold', halign: 'right', fillColor: [238, 242, 255], textColor: indigo } }
+          ]);
+
+          doc.autoTable({
+            startY: y,
+            margin: { left: margin, right: margin, bottom: 6 },
+            head: [['Pelanggan', 'Keterangan / Rekening', 'Nominal']],
+            body: recRows,
+            theme: 'grid',
+            styles: { fontSize: tableFont, cellPadding: cellPad, lineColor: [226, 232, 240], textColor: [15, 23, 42] },
+            headStyles: { fillColor: indigo, textColor: [255, 255, 255], fontStyle: 'bold' },
+            columnStyles: {
+              0: { cellWidth: 34 },
+              2: { halign: 'right', cellWidth: 34 }
+            }
+          });
+
+          y = doc.lastAutoTable.finalY + sectionGap;
+        }
+
+        // REKONSILIASI KAS TUNAI (RINGKAS & PADAT DI HALAMAN YANG SAMA)
+        const boxHeight = 14.5;
+        if (y + boxHeight > pageHeight - 5) {
+          y = pageHeight - boxHeight - 5;
+        }
+
+        doc.setFillColor(236, 253, 245);
+        doc.setDrawColor(167, 243, 208);
+        doc.setLineWidth(0.35);
+        doc.roundedRect(margin, y, contentWidth, boxHeight, 1.6, 1.6, 'FD');
 
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(7.5);
+        doc.setFontSize(7.2);
         doc.setTextColor(51, 65, 85);
-        doc.text(`Cash Masuk (Penjualan Cash${t.receivablesCash > 0 ? ' + Piutang Cash' : ''})`, margin + 3, y + 9.5);
-        doc.text(formatRp(t.totalCashIn), pageWidth - margin - 3, y + 9.5, { align: 'right' });
+        doc.text(
+          `Cash Masuk: ${formatRp(t.totalCashIn)}   −   Pengeluaran Cash: ${formatRp(t.expensesCash)}`,
+          margin + 3,
+          y + 4.8
+        );
 
-        doc.text('Dikurangi: Pengeluaran Cash', margin + 3, y + 13.3);
-        doc.text(`(${formatRp(t.expensesCash)})`, pageWidth - margin - 3, y + 13.3, { align: 'right' });
+        doc.setDrawColor(167, 243, 208);
+        doc.setLineWidth(0.25);
+        doc.line(margin + 3, y + 7, pageWidth - margin - 3, y + 7);
 
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8.5);
+        doc.setFontSize(8.8);
         doc.setTextColor(...emerald);
-        doc.text('SISA CASH FISIK DI TANGAN', margin + 3, y + 17.8);
-        doc.text(formatRp(t.netCash), pageWidth - margin - 3, y + 17.8, { align: 'right' });
+        doc.text('SISA CASH FISIK (SETORAN TUNAI)', margin + 3, y + 11.8);
+        doc.setFontSize(9.5);
+        doc.text(formatRp(t.netCash), pageWidth - margin - 3, y + 11.8, { align: 'right' });
 
         const fileDate = state.date || getTodayISO();
         doc.save(`Laporan_Harian_A5_${fileDate}.pdf`);
-        showToast(`PDF A5 Laporan_Harian_A5_${fileDate}.pdf diunduh.`, 'success');
+        showToast(`PDF A5 (1 halaman) Laporan_Harian_A5_${fileDate}.pdf diunduh.`, 'success');
 
         // OTOMATIS kirim live ke 2 tab Google Sheet (tanpa perlu centang / klik tambahan)
         const hasAnyData = state.sales.length > 0 || state.expenses.length > 0 || state.receivables.length > 0;
@@ -2878,144 +2888,117 @@
       const t = getTotals();
       const area = document.getElementById('print-area');
 
-      const salesHtml = state.sales.length
-        ? state.sales
-            .map(
-              (s) => `
-            <tr>
-              <td style="border:1px solid #cbd5e1;padding:3px 6px;font-weight:600;">${escapeHtml(s.nota)}</td>
-              <td style="border:1px solid #cbd5e1;padding:3px 6px;">${escapeHtml(s.method)}</td>
-              <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:right;">${formatRp(s.amount)}</td>
-            </tr>`
-            )
-            .join('')
-        : `<tr><td colspan="3" style="border:1px solid #cbd5e1;padding:4px;text-align:center;color:#64748b;">Belum ada data penjualan</td></tr>`;
+      const salesSection = state.sales.length
+        ? `
+          <div style="font-weight:700;margin-bottom:2px;color:#102a43;">1. Penjualan Harian</div>
+          <table style="width:100%;border-collapse:collapse;margin-bottom:6px;">
+            <thead>
+              <tr style="background:#102a43;color:#fff;">
+                <th style="border:1px solid #102a43;padding:2.5px 5px;text-align:left;width:24%;">No. Nota</th>
+                <th style="border:1px solid #102a43;padding:2.5px 5px;text-align:left;">Metode Bayar</th>
+                <th style="border:1px solid #102a43;padding:2.5px 5px;text-align:right;width:28%;">Nominal</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${state.sales
+                .map(
+                  (s) => `
+                <tr>
+                  <td style="border:1px solid #cbd5e1;padding:2px 5px;font-weight:600;">${escapeHtml(s.nota)}</td>
+                  <td style="border:1px solid #cbd5e1;padding:2px 5px;">${escapeHtml(s.method)}</td>
+                  <td style="border:1px solid #cbd5e1;padding:2px 5px;text-align:right;">${formatRp(s.amount)}</td>
+                </tr>`
+                )
+                .join('')}
+              <tr style="background:#f8fafc;color:#334155;">
+                <td colspan="3" style="border:1px solid #cbd5e1;padding:2px 5px;text-align:right;">
+                  Cash: <strong>${formatRp(t.salesCash)}</strong> &nbsp;|&nbsp; TBCA/QRIS: <strong>${formatRp(t.salesTbca)}</strong>
+                </td>
+              </tr>
+              <tr style="background:#e2e8f0;font-weight:800;color:#102a43;">
+                <td colspan="2" style="border:1px solid #cbd5e1;padding:2.5px 5px;">TOTAL PENJUALAN</td>
+                <td style="border:1px solid #cbd5e1;padding:2.5px 5px;text-align:right;">${formatRp(t.salesTotal)}</td>
+              </tr>
+            </tbody>
+          </table>`
+        : `<div style="border:1px solid #e2e8f0;border-radius:4px;padding:4px 6px;margin-bottom:6px;background:#f8fafc;display:flex;justify-content:space-between;"><strong style="color:#102a43;">1. Penjualan Harian</strong><span style="color:#64748b;">Belum ada penjualan (Rp 0)</span></div>`;
 
-      const expHtml = state.expenses.length
-        ? state.expenses
-            .map(
-              (e) => `
-            <tr>
-              <td style="border:1px solid #cbd5e1;padding:3px 6px;">${escapeHtml(e.desc)}</td>
-              <td style="border:1px solid #cbd5e1;padding:3px 6px;">${escapeHtml(e.source)}</td>
-              <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:right;">${formatRp(e.amount)}</td>
-            </tr>`
-            )
-            .join('')
-        : `<tr><td colspan="3" style="border:1px solid #cbd5e1;padding:4px;text-align:center;color:#64748b;">Tidak ada pengeluaran</td></tr>`;
+      const expSection = state.expenses.length
+        ? `
+          <div style="font-weight:700;margin-bottom:2px;color:#102a43;">2. Pengeluaran</div>
+          <table style="width:100%;border-collapse:collapse;margin-bottom:6px;">
+            <thead>
+              <tr style="background:#881337;color:#fff;">
+                <th style="border:1px solid #881337;padding:2.5px 5px;text-align:left;">Keterangan</th>
+                <th style="border:1px solid #881337;padding:2.5px 5px;text-align:left;width:18%;">Sumber</th>
+                <th style="border:1px solid #881337;padding:2.5px 5px;text-align:right;width:28%;">Nominal</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${state.expenses
+                .map(
+                  (e) => `
+                <tr>
+                  <td style="border:1px solid #cbd5e1;padding:2px 5px;">${escapeHtml(e.desc)}</td>
+                  <td style="border:1px solid #cbd5e1;padding:2px 5px;">${escapeHtml(e.source)}</td>
+                  <td style="border:1px solid #cbd5e1;padding:2px 5px;text-align:right;">${formatRp(e.amount)}</td>
+                </tr>`
+                )
+                .join('')}
+              <tr style="background:#fff1f2;font-weight:800;color:#9f1239;">
+                <td colspan="2" style="border:1px solid #cbd5e1;padding:2.5px 5px;">TOTAL PENGELUARAN</td>
+                <td style="border:1px solid #cbd5e1;padding:2.5px 5px;text-align:right;">${formatRp(t.expensesTotal)}</td>
+              </tr>
+            </tbody>
+          </table>`
+        : `<div style="border:1px solid #fecdd3;border-radius:4px;padding:4px 6px;margin-bottom:6px;background:#fff1f2;display:flex;justify-content:space-between;color:#9f1239;"><strong>2. Pengeluaran</strong><span>Tidak ada pengeluaran (Rp 0)</span></div>`;
 
-      const recHtml = state.receivables.length
-        ? state.receivables
-            .map(
-              (r) => `
-            <tr>
-              <td style="border:1px solid #cbd5e1;padding:3px 6px;font-weight:600;">${escapeHtml(r.customer)}</td>
-              <td style="border:1px solid #cbd5e1;padding:3px 6px;">${escapeHtml(r.method)}</td>
-              <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:right;">${formatRp(r.amount)}</td>
-            </tr>`
-            )
-            .join('')
-        : `<tr><td colspan="3" style="border:1px solid #cbd5e1;padding:4px;text-align:center;color:#64748b;">Tidak ada pembayaran piutang</td></tr>`;
+      const recSection = state.receivables.length
+        ? `
+          <div style="font-weight:700;margin-bottom:2px;color:#102a43;">3. Pembayaran Piutang</div>
+          <table style="width:100%;border-collapse:collapse;margin-bottom:7px;">
+            <thead>
+              <tr style="background:#312e81;color:#fff;">
+                <th style="border:1px solid #312e81;padding:2.5px 5px;text-align:left;width:28%;">Pelanggan</th>
+                <th style="border:1px solid #312e81;padding:2.5px 5px;text-align:left;">Keterangan / Rekening</th>
+                <th style="border:1px solid #312e81;padding:2.5px 5px;text-align:right;width:28%;">Nominal</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${state.receivables
+                .map(
+                  (r) => `
+                <tr>
+                  <td style="border:1px solid #cbd5e1;padding:2px 5px;font-weight:600;">${escapeHtml(r.customer)}</td>
+                  <td style="border:1px solid #cbd5e1;padding:2px 5px;">${escapeHtml(r.method)}</td>
+                  <td style="border:1px solid #cbd5e1;padding:2px 5px;text-align:right;">${formatRp(r.amount)}</td>
+                </tr>`
+                )
+                .join('')}
+              <tr style="background:#eef2ff;font-weight:800;color:#312e81;">
+                <td colspan="2" style="border:1px solid #cbd5e1;padding:2.5px 5px;">TOTAL PEMBAYARAN PIUTANG</td>
+                <td style="border:1px solid #cbd5e1;padding:2.5px 5px;text-align:right;">${formatRp(t.receivablesTotal)}</td>
+              </tr>
+            </tbody>
+          </table>`
+        : `<div style="border:1px solid #c7d2fe;border-radius:4px;padding:4px 6px;margin-bottom:7px;background:#eef2ff;display:flex;justify-content:space-between;color:#312e81;"><strong>3. Pembayaran Piutang</strong><span>Tidak ada piutang masuk (Rp 0)</span></div>`;
 
       area.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid #102a43;padding-bottom:5px;margin-bottom:8px;">
-          <div style="font-size:12px;font-weight:800;color:#102a43;">LAPORAN HARIAN KAS &amp; PENJUALAN</div>
-          <div style="font-size:9px;font-weight:600;color:#334155;">${formatIndonesianDate(state.date)}</div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid #102a43;padding-bottom:4px;margin-bottom:7px;">
+          <div style="font-size:11px;font-weight:800;color:#102a43;">LAPORAN HARIAN KAS &amp; PENJUALAN</div>
+          <div style="font-size:8.5px;font-weight:600;color:#334155;">${formatIndonesianDate(state.date)}</div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:9px;">
-          <div style="border:1px solid #cbd5e1;border-radius:5px;padding:5px 7px;background:#f8fafc;">
-            <div style="font-size:7.5px;color:#64748b;font-weight:700;">TOTAL PENJUALAN</div>
-            <div style="font-size:11px;font-weight:800;color:#102a43;margin-top:1px;">${formatRp(t.salesTotal)}</div>
-          </div>
-          <div style="border:1px solid #a7f3d0;border-radius:5px;padding:5px 7px;background:#ecfdf5;">
-            <div style="font-size:7.5px;color:#065f46;font-weight:700;">SISA KAS TUNAI (FISIK)</div>
-            <div style="font-size:11px;font-weight:800;color:#065f46;margin-top:1px;">${formatRp(t.netCash)}</div>
-          </div>
-          <div style="border:1px solid #fecdd3;border-radius:5px;padding:5px 7px;background:#fff1f2;">
-            <div style="font-size:7.5px;color:#9f1239;font-weight:700;">TOTAL PENGELUARAN</div>
-            <div style="font-size:11px;font-weight:800;color:#9f1239;margin-top:1px;">${formatRp(t.expensesTotal)}</div>
-          </div>
-          <div style="border:1px solid #c7d2fe;border-radius:5px;padding:5px 7px;background:#eef2ff;">
-            <div style="font-size:7.5px;color:#312e81;font-weight:700;">PEMBAYARAN PIUTANG</div>
-            <div style="font-size:11px;font-weight:800;color:#312e81;margin-top:1px;">${formatRp(t.receivablesTotal)}</div>
-          </div>
-        </div>
+        ${salesSection}
+        ${expSection}
+        ${recSection}
 
-        <div style="font-weight:700;margin-bottom:3px;color:#102a43;">1. Rincian Penjualan Harian</div>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:8px;">
-          <thead>
-            <tr style="background:#102a43;color:#fff;">
-              <th style="border:1px solid #102a43;padding:3px 6px;text-align:left;width:24%;">No. Nota</th>
-              <th style="border:1px solid #102a43;padding:3px 6px;text-align:left;">Metode</th>
-              <th style="border:1px solid #102a43;padding:3px 6px;text-align:right;width:28%;">Nominal</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${salesHtml}
-            <tr style="background:#f8fafc;font-weight:600;">
-              <td colspan="2" style="border:1px solid #cbd5e1;padding:3px 6px;">Subtotal Cash</td>
-              <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:right;">${formatRp(t.salesCash)}</td>
-            </tr>
-            <tr style="background:#f8fafc;font-weight:600;">
-              <td colspan="2" style="border:1px solid #cbd5e1;padding:3px 6px;">Subtotal TBCA / QRIS</td>
-              <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:right;">${formatRp(t.salesTbca)}</td>
-            </tr>
-            <tr style="background:#e2e8f0;font-weight:800;">
-              <td colspan="2" style="border:1px solid #cbd5e1;padding:3px 6px;">TOTAL PENJUALAN</td>
-              <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:right;">${formatRp(t.salesTotal)}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div style="font-weight:700;margin-bottom:3px;color:#102a43;">2. Pengeluaran &amp; Keterangan</div>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:8px;">
-          <thead>
-            <tr style="background:#881337;color:#fff;">
-              <th style="border:1px solid #881337;padding:3px 6px;text-align:left;">Keterangan</th>
-              <th style="border:1px solid #881337;padding:3px 6px;text-align:left;width:18%;">Sumber</th>
-              <th style="border:1px solid #881337;padding:3px 6px;text-align:right;width:28%;">Nominal</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${expHtml}
-            <tr style="background:#fff1f2;font-weight:800;color:#9f1239;">
-              <td colspan="2" style="border:1px solid #cbd5e1;padding:3px 6px;">TOTAL PENGELUARAN</td>
-              <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:right;">${formatRp(t.expensesTotal)}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div style="font-weight:700;margin-bottom:3px;color:#102a43;">3. Pembayaran Piutang</div>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:9px;">
-          <thead>
-            <tr style="background:#312e81;color:#fff;">
-              <th style="border:1px solid #312e81;padding:3px 6px;text-align:left;width:28%;">Pelanggan</th>
-              <th style="border:1px solid #312e81;padding:3px 6px;text-align:left;">Keterangan / Rekening</th>
-              <th style="border:1px solid #312e81;padding:3px 6px;text-align:right;width:28%;">Nominal</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${recHtml}
-            <tr style="background:#eef2ff;font-weight:800;color:#312e81;">
-              <td colspan="2" style="border:1px solid #cbd5e1;padding:3px 6px;">TOTAL PEMBAYARAN PIUTANG</td>
-              <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:right;">${formatRp(t.receivablesTotal)}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div style="border:1px solid #cbd5e1;border-radius:5px;padding:7px;background:#f8fafc;">
-          <div style="font-weight:700;color:#102a43;margin-bottom:4px;">REKONSILIASI KAS TUNAI (SETORAN FISIK)</div>
-          <div style="display:flex;justify-content:space-between;margin-bottom:2px;">
-            <span>Cash Masuk (Penjualan Cash${t.receivablesCash > 0 ? ' + Piutang Cash' : ''})</span>
-            <span>${formatRp(t.totalCashIn)}</span>
+        <div style="border:1px solid #a7f3d0;border-radius:5px;padding:6px 8px;background:#ecfdf5;">
+          <div style="font-size:8px;color:#334155;margin-bottom:4px;padding-bottom:3px;border-bottom:1px solid #a7f3d0;">
+            Cash Masuk: <strong>${formatRp(t.totalCashIn)}</strong> &nbsp;&minus;&nbsp; Pengeluaran Cash: <strong>${formatRp(t.expensesCash)}</strong>
           </div>
-          <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
-            <span>Dikurangi: Pengeluaran Cash</span>
-            <span>(${formatRp(t.expensesCash)})</span>
-          </div>
-          <div style="display:flex;justify-content:space-between;font-weight:800;color:#065f46;border-top:1px solid #cbd5e1;padding-top:4px;">
-            <span>SISA CASH FISIK DI TANGAN</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#065f46;font-size:10px;">
+            <span>SISA CASH FISIK (SETORAN TUNAI)</span>
             <span>${formatRp(t.netCash)}</span>
           </div>
         </div>
