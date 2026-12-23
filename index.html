@@ -28,6 +28,8 @@
   <!-- jsPDF & jsPDF-AutoTable untuk Ekspor PDF Ukuran A5 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <!-- SheetJS untuk Ekspor Excel (.xlsx) Editable -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
   <style>
     :root {
@@ -561,6 +563,13 @@
       box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
     }
 
+    .btn-excel {
+      background-color: #1d6f42;
+      height: 48px;
+      font-size: 15px;
+      box-shadow: 0 2px 6px rgba(29, 111, 66, 0.24);
+    }
+
     .btn-outline {
       width: 100%;
       height: 46px;
@@ -932,45 +941,64 @@
       text-decoration: none;
       min-width: 0;
       flex: 1;
-      display: block;
     }
 
     .bottom-cash-label {
       font-size: 11px;
       font-weight: 600;
       color: var(--slate-500);
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      line-height: 1.1;
+      line-height: 1.2;
     }
 
     .bottom-cash-value {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 800;
-      color: var(--emerald-700);
+      color: var(--navy-800);
       line-height: 1.25;
-      margin-top: 2px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .btn-sticky-pdf {
-      height: 44px;
-      padding: 0 16px;
-      background-color: var(--emerald-600);
-      color: #ffffff;
-      font-size: 14px;
-      font-weight: 700;
-      border-radius: 11px;
+    .bottom-bar-actions {
       display: flex;
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
+    }
+
+    .btn-sticky-pdf {
+      height: 44px;
+      padding: 0 12px;
+      background-color: var(--emerald-600);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
       box-shadow: 0 2px 5px rgba(5, 150, 105, 0.24);
     }
 
-    .btn-sticky-pdf:active {
+    .btn-sticky-excel {
+      height: 44px;
+      padding: 0 12px;
+      background-color: #1d6f42;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 5px rgba(29, 111, 66, 0.24);
+    }
+
+    .btn-sticky-pdf:active,
+    .btn-sticky-excel:active {
       transform: scale(0.97);
     }
 
@@ -1134,20 +1162,25 @@
       <!-- 01. INPUT TANGGAL (DEFAULT HARI INI, BISA DIUBAH)                 -->
       <!-- ================================================================= -->
       <section class="card">
-        <div class="card-header" style="margin-bottom: 10px;">
+        <div class="card-header">
           <div class="card-header-left">
             <span class="step-badge step-navy">01</span>
             <div>
               <h2 class="card-title">Tanggal Laporan</h2>
-              <p class="card-subtitle">Default hari ini, ketuk untuk ubah</p>
+              <p class="card-subtitle">Otomatis hari ini, ketuk untuk ubah</p>
             </div>
           </div>
         </div>
-        <input type="date" id="input-date" class="input-base input-date" />
+        <input
+          id="input-date"
+          type="date"
+          aria-label="Tanggal Laporan"
+          class="input-base input-date"
+        />
       </section>
 
       <!-- ================================================================= -->
-      <!-- 02. INPUT NOMOR NOTA (KM-00***) SEJAJAR METODE PEMBAYARAN         -->
+      <!-- 02. INPUT NOTA PENJUALAN (KM-00*** SEJAJAR METODE BAYAR)          -->
       <!-- ================================================================= -->
       <section class="card">
         <div class="card-header">
@@ -1155,65 +1188,65 @@
             <span class="step-badge step-navy">02</span>
             <div>
               <h2 class="card-title">Penjualan Harian</h2>
-              <p class="card-subtitle">Isi 3 digit akhir nota <strong style="color:#334155;">KM-00***</strong></p>
+              <p class="card-subtitle">Isi 3 digit akhir nota KM-00***</p>
             </div>
           </div>
           <span id="badge-sales-count" class="count-pill pill-navy tabular-nums">0 nota</span>
         </div>
 
-        <!-- Form Input: Baris 1 (No. Nota SEJAJAR Metode Bayar) -->
         <div class="form-box">
+          <!-- Baris Sejajar: No. Nota + Metode Pembayaran -->
           <div class="row-nota-method">
             <div>
               <label for="sale-nota-digits" class="field-label">No. Nota</label>
               <div class="nota-group">
                 <span class="nota-prefix">KM-00</span>
                 <input
+                  id="sale-nota-digits"
                   type="text"
                   inputmode="numeric"
                   maxlength="3"
-                  id="sale-nota-digits"
                   placeholder="440"
+                  autocomplete="off"
                   class="nota-input tabular-nums"
                 />
               </div>
             </div>
 
             <div>
-              <label class="field-label">Metode Pembayaran</label>
+              <span class="field-label">Metode Pembayaran</span>
               <div class="method-grid">
-                <button type="button" id="sale-method-cash" onclick="setSaleMethod('Cash')" class="btn-method">
+                <button type="button" id="sale-method-cash" onclick="setSaleMethod('Cash')" class="btn-method active-cash">
                   <span class="dot dot-emerald"></span>
-                  <span>Cash</span>
+                  Cash
                 </button>
                 <button type="button" id="sale-method-tbca" onclick="setSaleMethod('TBCA / QRIS')" class="btn-method">
                   <span class="dot dot-blue"></span>
-                  <span>TBCA/QRIS</span>
+                  TBCA/QRIS
                 </button>
               </div>
             </div>
           </div>
 
-          <!-- Baris 2: Nominal + Tombol Tambah -->
+          <!-- Baris Nominal + Tombol Tambah -->
           <div class="row-amount-action">
             <div>
-              <label for="sale-amount" class="field-label">Nominal (Rp)</label>
+              <label for="sale-amount" class="field-label">Nominal Penjualan</label>
               <div class="rp-wrap">
                 <span class="rp-prefix">Rp</span>
                 <input
+                  id="sale-amount"
                   type="text"
                   inputmode="numeric"
-                  id="sale-amount"
-                  placeholder="760.000"
+                  placeholder="0"
+                  autocomplete="off"
                   class="input-base input-amount tabular-nums"
                 />
               </div>
             </div>
-            <div>
-              <button type="button" onclick="addSale()" class="btn-primary btn-navy">
-                + Tambah
-              </button>
-            </div>
+            <button type="button" onclick="addSale()" class="btn-primary btn-navy">
+              + Tambah
+            </button>
           </div>
         </div>
 
@@ -1223,16 +1256,16 @@
         <!-- Subtotal Penjualan -->
         <div class="subtotal-stack">
           <div class="subtotal-row sub-emerald">
-            <span style="font-weight:500;">Subtotal Cash</span>
-            <span id="sub-sales-cash" class="tabular-nums" style="font-weight:700;font-size:14px;">Rp 0</span>
+            <span>Subtotal Cash</span>
+            <strong id="sub-sales-cash" class="tabular-nums">Rp 0</strong>
           </div>
           <div class="subtotal-row sub-blue">
-            <span style="font-weight:500;">Subtotal TBCA / QRIS</span>
-            <span id="sub-sales-tbca" class="tabular-nums" style="font-weight:700;font-size:14px;">Rp 0</span>
+            <span>Subtotal TBCA / QRIS</span>
+            <strong id="sub-sales-tbca" class="tabular-nums">Rp 0</strong>
           </div>
           <div class="subtotal-row sub-navy">
-            <span style="font-weight:700;">Total Penjualan</span>
-            <span id="sub-sales-total" class="tabular-nums" style="font-weight:800;font-size:15px;">Rp 0</span>
+            <strong>Total Penjualan</strong>
+            <strong id="sub-sales-total" class="tabular-nums" style="font-size:15px;">Rp 0</strong>
           </div>
         </div>
       </section>
@@ -1246,23 +1279,30 @@
             <span class="step-badge step-rose">03</span>
             <div>
               <h2 class="card-title">Pengeluaran &amp; Keterangan</h2>
-              <p class="card-subtitle">Biaya operasional harian</p>
+              <p class="card-subtitle">Biaya operasional harian toko</p>
             </div>
           </div>
           <span id="badge-expenses-count" class="count-pill pill-rose tabular-nums">0 item</span>
         </div>
 
         <div class="form-box">
+          <!-- Tombol Cepat Biaya Rutin -->
           <div class="chips-wrap">
-            <button type="button" onclick="quickFillExpense('Kuli Panggul')" class="chip">Kuli Panggul</button>
-            <button type="button" onclick="quickFillExpense('Parkir GoSend Ambil Barang')" class="chip">Parkir GoSend</button>
-            <button type="button" onclick="quickFillExpense('Ongkir / Ekspedisi')" class="chip">Ongkir</button>
-            <button type="button" onclick="quickFillExpense('Plastik / Packing')" class="chip">Packing</button>
+            <button type="button" onclick="quickFillExpense('Kuli Panggul')" class="chip">+ Kuli Panggul</button>
+            <button type="button" onclick="quickFillExpense('Parkir GoSend Ambil Barang')" class="chip">+ Parkir GoSend</button>
+            <button type="button" onclick="quickFillExpense('Makan / Minum')" class="chip">+ Makan/Minum</button>
+            <button type="button" onclick="quickFillExpense('Plastik / Lakban')" class="chip">+ Plastik/Lakban</button>
           </div>
 
           <div>
             <label for="expense-desc" class="field-label">Keterangan Pengeluaran</label>
-            <input type="text" id="expense-desc" placeholder="Contoh: Kuli Panggul" class="input-base" />
+            <input
+              id="expense-desc"
+              type="text"
+              placeholder="Contoh: Kuli panggul / Parkir GoSend"
+              autocomplete="off"
+              class="input-base"
+            />
           </div>
 
           <div class="row-source-amount">
@@ -1270,18 +1310,19 @@
               <label for="expense-source" class="field-label">Sumber</label>
               <select id="expense-source" class="input-base input-select">
                 <option value="Cash">Cash</option>
-                <option value="TBCA">TBCA</option>
+                <option value="Transfer">Transfer</option>
               </select>
             </div>
             <div>
-              <label for="expense-amount" class="field-label">Nominal (Rp)</label>
+              <label for="expense-amount" class="field-label">Nominal</label>
               <div class="rp-wrap">
                 <span class="rp-prefix">Rp</span>
                 <input
+                  id="expense-amount"
                   type="text"
                   inputmode="numeric"
-                  id="expense-amount"
-                  placeholder="15.000"
+                  placeholder="0"
+                  autocomplete="off"
                   class="input-base input-amount tabular-nums"
                 />
               </div>
@@ -1293,16 +1334,17 @@
           </button>
         </div>
 
+        <!-- Daftar Pengeluaran -->
         <div id="expenses-list" class="item-list"></div>
 
         <div class="subtotal-row sub-rose">
-          <span style="font-weight:700;font-size:14px;">Total Pengeluaran</span>
-          <span id="sub-expenses-total" class="tabular-nums" style="font-weight:800;font-size:15px;">Rp 0</span>
+          <strong>Total Pengeluaran</strong>
+          <strong id="sub-expenses-total" class="tabular-nums" style="font-size:15px;">Rp 0</strong>
         </div>
       </section>
 
       <!-- ================================================================= -->
-      <!-- 04. INPUT PEMBAYARAN PIUTANG & KETERANGANNYA                      -->
+      <!-- 04. INPUT PEMBAYARAN PIUTANG & KETERANGAN                         -->
       <!-- ================================================================= -->
       <section class="card">
         <div class="card-header">
@@ -1310,69 +1352,82 @@
             <span class="step-badge step-indigo">04</span>
             <div>
               <h2 class="card-title">Pembayaran Piutang</h2>
-              <p class="card-subtitle">Terpisah dari omzet penjualan harian</p>
+              <p class="card-subtitle">Terpisah dari omzet harian</p>
             </div>
           </div>
           <span id="badge-receivables-count" class="count-pill pill-indigo tabular-nums">0 item</span>
         </div>
 
         <div class="form-box">
+          <!-- Tombol Cepat Keterangan Rekening -->
           <div class="chips-wrap">
-            <button type="button" onclick="quickFillReceivableMethod('TBCA Msk Rek Edbert')" class="chip">TBCA Rek Edbert</button>
-            <button type="button" onclick="quickFillReceivableMethod('TBCA Toko')" class="chip">TBCA Toko</button>
-            <button type="button" onclick="quickFillReceivableMethod('Cash (Tunai)')" class="chip chip-cash">Cash (Tunai)</button>
+            <button type="button" onclick="quickFillReceivableMethod('TBCA Msk Rek Edbert')" class="chip">+ TBCA Rek Edbert</button>
+            <button type="button" onclick="quickFillReceivableMethod('Transfer BCA')" class="chip">+ Transfer BCA</button>
+            <button type="button" onclick="quickFillReceivableMethod('Cash / Tunai')" class="chip chip-cash">+ Cash (Masuk Kas)</button>
           </div>
 
           <div>
-            <label for="rec-customer" class="field-label">Nama Pelanggan</label>
-            <input type="text" id="rec-customer" placeholder="Contoh: Gajah Fasion" class="input-base" />
+            <label for="rec-customer" class="field-label">Nama Pelanggan / Toko</label>
+            <input
+              id="rec-customer"
+              type="text"
+              placeholder="Contoh: Gajah Fasion"
+              autocomplete="off"
+              class="input-base"
+            />
           </div>
 
           <div>
-            <label for="rec-method" class="field-label">Keterangan / Rekening Tujuan</label>
-            <input type="text" id="rec-method" placeholder="Contoh: TBCA Msk Rek Edbert" class="input-base" />
+            <label for="rec-method" class="field-label">Keterangan / Tujuan Rekening</label>
+            <input
+              id="rec-method"
+              type="text"
+              placeholder="Contoh: TBCA Msk Rek Edbert"
+              autocomplete="off"
+              class="input-base"
+            />
           </div>
 
           <div class="row-amount-action">
             <div>
-              <label for="rec-amount" class="field-label">Nominal (Rp)</label>
+              <label for="rec-amount" class="field-label">Nominal Piutang</label>
               <div class="rp-wrap">
                 <span class="rp-prefix">Rp</span>
                 <input
+                  id="rec-amount"
                   type="text"
                   inputmode="numeric"
-                  id="rec-amount"
-                  placeholder="14.830.000"
+                  placeholder="0"
+                  autocomplete="off"
                   class="input-base input-amount tabular-nums"
                 />
               </div>
             </div>
-            <div>
-              <button type="button" onclick="addReceivable()" class="btn-primary btn-indigo">
-                + Tambah
-              </button>
-            </div>
+            <button type="button" onclick="addReceivable()" class="btn-primary btn-indigo">
+              + Tambah
+            </button>
           </div>
         </div>
 
+        <!-- Daftar Pembayaran Piutang -->
         <div id="receivables-list" class="item-list"></div>
 
         <div class="subtotal-row sub-indigo">
-          <span style="font-weight:700;font-size:14px;">Total Piutang Masuk</span>
-          <span id="sub-receivables-total" class="tabular-nums" style="font-weight:800;font-size:15px;">Rp 0</span>
+          <strong>Total Pembayaran Piutang</strong>
+          <strong id="sub-receivables-total" class="tabular-nums" style="font-size:15px;">Rp 0</strong>
         </div>
       </section>
 
       <!-- ================================================================= -->
-      <!-- 05. RINGKASAN KEUANGAN & OUTPUT UNDUH PDF (UKURAN CETAK A5)       -->
+      <!-- 05. RINGKASAN KEUANGAN & OUTPUT UNDUH PDF / EXCEL                 -->
       <!-- ================================================================= -->
       <section id="section-summary" class="card">
         <div class="card-header">
           <div class="card-header-left">
             <span class="step-badge step-emerald">05</span>
-            <h2 class="card-title">Ringkasan &amp; Output PDF</h2>
+            <h2 class="card-title">Ringkasan &amp; Output</h2>
           </div>
-          <span class="count-pill pill-slate">Kertas A5</span>
+          <span class="count-pill pill-slate">PDF A5 &amp; Excel</span>
         </div>
 
         <!-- Highlight Utama: Sisa Kas Tunai -->
@@ -1411,7 +1466,7 @@
               <span>Total Pengeluaran</span>
               <span id="sum-expenses-total" class="tabular-nums" style="font-size:15px;">Rp 0</span>
             </div>
-            <div class="summary-line" style="margin-top:6px;font-size:13px;color:#9f1239;">
+            <div class="summary-line" style="margin-top:4px;font-size:12.5px;color:#9f1239;">
               <span>• Dari Kas Tunai (Cash)</span>
               <span id="sum-expenses-cash" class="tabular-nums" style="font-weight:600;">Rp 0</span>
             </div>
@@ -1422,17 +1477,26 @@
               <span>Pembayaran Piutang</span>
               <span id="sum-receivables-total" class="tabular-nums" style="font-size:15px;">Rp 0</span>
             </div>
-            <p style="font-size:12px;color:#3730a3;opacity:0.85;margin-top:4px;">Dicatat terpisah dari omzet harian</p>
+            <p style="margin-top:3px;font-size:12px;color:#3730a3;">
+              Tercatat terpisah dari omzet penjualan harian
+            </p>
           </div>
         </div>
 
-        <!-- Tombol Ekspor PDF A5 & Cetak -->
+        <!-- Tombol Ekspor PDF A5, Excel (.xlsx) & Cetak -->
         <div class="export-actions">
           <button type="button" onclick="generatePDF()" class="btn-primary btn-emerald">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
             Unduh Laporan PDF (A5)
+          </button>
+
+          <button type="button" onclick="generateExcel()" class="btn-primary btn-excel">
+            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            Unduh Laporan Excel (.xlsx)
           </button>
 
           <button type="button" onclick="printReport()" class="btn-outline">
@@ -1452,12 +1516,20 @@
           <div class="bottom-cash-label">Sisa Cash Fisik</div>
           <div id="sticky-net-cash" class="bottom-cash-value tabular-nums">Rp 0</div>
         </a>
-        <button type="button" onclick="generatePDF()" class="btn-sticky-pdf">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
-          PDF A5
-        </button>
+        <div class="bottom-bar-actions">
+          <button type="button" onclick="generateExcel()" class="btn-sticky-excel" title="Unduh Excel (.xlsx)">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            Excel
+          </button>
+          <button type="button" onclick="generatePDF()" class="btn-sticky-pdf" title="Unduh PDF A5">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            PDF
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -2230,6 +2302,225 @@
       } catch (err) {
         console.error('Error membuat PDF:', err);
         showToast('Terjadi kendala saat membuat PDF. Coba gunakan tombol Cetak.', 'error');
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 05B. EKSPOR EXCEL (.XLSX) EDITABLE DENGAN RUMUS + SHEET PEMBUKUAN
+    // -----------------------------------------------------------------------
+    function generateExcel() {
+      const fileDate = state.date || getTodayISO();
+      const dateLabel = formatIndonesianDate(fileDate);
+      const t = getTotals();
+
+      // Fallback otomatis ke CSV kompatibel Excel jika sedang offline / SheetJS belum termuat
+      if (typeof window.XLSX === 'undefined') {
+        downloadCsvFallback(fileDate, dateLabel, t);
+        return;
+      }
+
+      try {
+        const wb = XLSX.utils.book_new();
+
+        // -------------------------------------------------------------------
+        // SHEET 1: LAPORAN HARIAN (TERSTRUKTUR + RUMUS SUM / SUMIF AKTIF)
+        // -------------------------------------------------------------------
+        const rows = [];
+        rows.push(['LAPORAN HARIAN KAS & PENJUALAN']);
+        rows.push(['Tanggal', dateLabel, '', 'Kode Tanggal', fileDate]);
+        rows.push([]);
+
+        // 1. Penjualan Harian
+        rows.push(['1. RINCIAN PENJUALAN HARIAN']);
+        rows.push(['No', 'Tanggal', 'No. Nota', 'Metode Bayar', 'Nominal (Rp)']);
+        const salesStartRow = rows.length + 1; // 1-based Excel row
+        if (state.sales.length > 0) {
+          state.sales.forEach((s, i) => {
+            rows.push([i + 1, fileDate, s.nota, s.method, Number(s.amount)]);
+          });
+        } else {
+          rows.push(['-', fileDate, 'Belum ada penjualan', '-', 0]);
+        }
+        const salesEndRow = rows.length;
+
+        const rowSubCash = rows.length + 1;
+        rows.push([
+          '', '', '', 'Subtotal Cash',
+          { t: 'n', v: t.salesCash, f: `SUMIF(D${salesStartRow}:D${salesEndRow},"Cash",E${salesStartRow}:E${salesEndRow})` }
+        ]);
+        const rowSubTbca = rows.length + 1;
+        rows.push([
+          '', '', '', 'Subtotal TBCA / QRIS',
+          { t: 'n', v: t.salesTbca, f: `SUMIF(D${salesStartRow}:D${salesEndRow},"<>Cash",E${salesStartRow}:E${salesEndRow})` }
+        ]);
+        rows.push([
+          '', '', '', 'TOTAL PENJUALAN',
+          { t: 'n', v: t.salesTotal, f: `SUM(E${salesStartRow}:E${salesEndRow})` }
+        ]);
+        rows.push([]);
+
+        // 2. Pengeluaran & Keterangan
+        rows.push(['2. PENGELUARAN & KETERANGAN']);
+        rows.push(['No', 'Tanggal', 'Keterangan', 'Sumber Dana', 'Nominal (Rp)']);
+        const expStartRow = rows.length + 1;
+        if (state.expenses.length > 0) {
+          state.expenses.forEach((e, i) => {
+            rows.push([i + 1, fileDate, e.desc, e.source, Number(e.amount)]);
+          });
+        } else {
+          rows.push(['-', fileDate, 'Tidak ada pengeluaran', '-', 0]);
+        }
+        const expEndRow = rows.length;
+
+        const rowExpCash = rows.length + 1;
+        rows.push([
+          '', '', '', 'Subtotal Pengeluaran Cash',
+          { t: 'n', v: t.expensesCash, f: `SUMIF(D${expStartRow}:D${expEndRow},"Cash",E${expStartRow}:E${expEndRow})` }
+        ]);
+        rows.push([
+          '', '', '', 'TOTAL PENGELUARAN',
+          { t: 'n', v: t.expensesTotal, f: `SUM(E${expStartRow}:E${expEndRow})` }
+        ]);
+        rows.push([]);
+
+        // 3. Pembayaran Piutang
+        rows.push(['3. PEMBAYARAN PIUTANG (TERPISAH DARI OMZET)']);
+        rows.push(['No', 'Tanggal', 'Nama Pelanggan', 'Keterangan / Rekening', 'Nominal (Rp)']);
+        const recStartRow = rows.length + 1;
+        if (state.receivables.length > 0) {
+          state.receivables.forEach((r, i) => {
+            rows.push([i + 1, fileDate, r.customer, r.method, Number(r.amount)]);
+          });
+        } else {
+          rows.push(['-', fileDate, 'Tidak ada pembayaran piutang', '-', 0]);
+        }
+        const recEndRow = rows.length;
+
+        rows.push([
+          '', '', '', 'TOTAL PEMBAYARAN PIUTANG',
+          { t: 'n', v: t.receivablesTotal, f: `SUM(E${recStartRow}:E${recEndRow})` }
+        ]);
+        rows.push([]);
+
+        // 4. Rekonsiliasi Kas Tunai (Setoran Fisik)
+        rows.push(['4. REKONSILIASI KAS TUNAI (SETORAN FISIK)']);
+        rows.push(['Komponen', '', '', 'Keterangan', 'Nominal (Rp)']);
+        const rowRecSalesCash = rows.length + 1;
+        rows.push([
+          'Penjualan Cash', '', '', 'Dari rincian penjualan tunai',
+          { t: 'n', v: t.salesCash, f: `E${rowSubCash}` }
+        ]);
+        const rowRecPiutangCash = rows.length + 1;
+        rows.push([
+          'Piutang Masuk Cash', '', '', 'Pelunasan piutang secara tunai',
+          Number(t.receivablesCash)
+        ]);
+        const rowRecExpCash = rows.length + 1;
+        rows.push([
+          'Dikurangi: Pengeluaran Cash', '', '', 'Dari rincian pengeluaran tunai',
+          { t: 'n', v: t.expensesCash, f: `E${rowExpCash}` }
+        ]);
+        rows.push([
+          'SISA CASH FISIK DI TANGAN', '', '', 'Total setoran kas tunai',
+          { t: 'n', v: t.netCash, f: `E${rowRecSalesCash}+E${rowRecPiutangCash}-E${rowRecExpCash}` }
+        ]);
+
+        const wsReport = XLSX.utils.aoa_to_sheet(rows);
+        wsReport['!cols'] = [
+          { wch: 28 },
+          { wch: 24 },
+          { wch: 28 },
+          { wch: 28 },
+          { wch: 18 }
+        ];
+
+        // Terapkan format angka ribuan (#,##0) pada kolom E (kolom indeks 4)
+        for (let r = 0; r < rows.length; r++) {
+          const cellRef = XLSX.utils.encode_cell({ r, c: 4 });
+          if (wsReport[cellRef] && wsReport[cellRef].t === 'n') {
+            wsReport[cellRef].z = '#,##0';
+          }
+        }
+        XLSX.utils.book_append_sheet(wb, wsReport, 'Laporan Harian');
+
+        // -------------------------------------------------------------------
+        // SHEET 2: DATA PEMBUKUAN (FORMAT TABEL DATAR SIAP COPY-PASTE)
+        // -------------------------------------------------------------------
+        const ledgerRows = [
+          ['Tanggal', 'Kategori', 'No. Nota / Pelanggan', 'Keterangan', 'Metode / Sumber', 'Masuk (Rp)', 'Keluar (Rp)']
+        ];
+
+        state.sales.forEach((s) => {
+          ledgerRows.push([fileDate, 'Penjualan', s.nota, 'Penjualan Harian', s.method, Number(s.amount), 0]);
+        });
+        state.expenses.forEach((e) => {
+          ledgerRows.push([fileDate, 'Pengeluaran', '-', e.desc, e.source, 0, Number(e.amount)]);
+        });
+        state.receivables.forEach((r) => {
+          ledgerRows.push([fileDate, 'Pembayaran Piutang', r.customer, r.method, isCashMethod(r.method) ? 'Cash' : 'Transfer', Number(r.amount), 0]);
+        });
+
+        const wsLedger = XLSX.utils.aoa_to_sheet(ledgerRows);
+        wsLedger['!cols'] = [
+          { wch: 13 },
+          { wch: 20 },
+          { wch: 22 },
+          { wch: 30 },
+          { wch: 18 },
+          { wch: 16 },
+          { wch: 16 }
+        ];
+
+        for (let r = 1; r < ledgerRows.length; r++) {
+          [5, 6].forEach((c) => {
+            const ref = XLSX.utils.encode_cell({ r, c });
+            if (wsLedger[ref] && wsLedger[ref].t === 'n') {
+              wsLedger[ref].z = '#,##0';
+            }
+          });
+        }
+        XLSX.utils.book_append_sheet(wb, wsLedger, 'Data Pembukuan');
+
+        XLSX.writeFile(wb, `Laporan_Harian_${fileDate}.xlsx`);
+        showToast(`Excel Laporan_Harian_${fileDate}.xlsx berhasil diunduh.`, 'success');
+      } catch (err) {
+        console.error('Error membuat Excel:', err);
+        downloadCsvFallback(fileDate, dateLabel, t);
+      }
+    }
+
+    // Fallback CSV (pemisah titik koma standar Excel Indonesia) jika offline
+    function downloadCsvFallback(fileDate, dateLabel, t) {
+      try {
+        const csvEscape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const lines = [
+          ['Tanggal', 'Kategori', 'No. Nota / Pelanggan', 'Keterangan', 'Metode / Sumber', 'Masuk (Rp)', 'Keluar (Rp)']
+        ];
+        state.sales.forEach((s) => {
+          lines.push([fileDate, 'Penjualan', s.nota, 'Penjualan Harian', s.method, s.amount, 0]);
+        });
+        state.expenses.forEach((e) => {
+          lines.push([fileDate, 'Pengeluaran', '-', e.desc, e.source, 0, e.amount]);
+        });
+        state.receivables.forEach((r) => {
+          lines.push([fileDate, 'Pembayaran Piutang', r.customer, r.method, isCashMethod(r.method) ? 'Cash' : 'Transfer', r.amount, 0]);
+        });
+        lines.push([]);
+        lines.push(['RINGKASAN', dateLabel, 'Total Penjualan', t.salesTotal, 'Total Pengeluaran', t.expensesTotal, 'Sisa Cash Fisik: ' + t.netCash]);
+
+        const csvContent = '\uFEFF' + lines.map((row) => row.map(csvEscape).join(';')).join('\r\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `Laporan_Harian_${fileDate}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast(`Mode offline: diunduh sebagai CSV (bisa dibuka langsung di Excel).`, 'info');
+      } catch (e) {
+        showToast('Gagal mengunduh file Excel/CSV.', 'error');
       }
     }
 
