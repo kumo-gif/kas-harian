@@ -1,0 +1,2448 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="supported-color-schemes" content="light" />
+  <meta name="theme-color" content="#102a43" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Laporan Kas" />
+  <title>Laporan Harian Kas</title>
+
+  <!-- Ikon Aplikasi (SVG inline tanpa file gambar eksternal) & Web App Manifest -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23102a43'/%3E%3Crect x='38' y='32' width='116' height='128' rx='16' fill='%23ffffff'/%3E%3Crect x='56' y='56' width='56' height='12' rx='6' fill='%23102a43'/%3E%3Crect x='56' y='82' width='80' height='10' rx='5' fill='%2394a3b8'/%3E%3Crect x='56' y='104' width='80' height='10' rx='5' fill='%2394a3b8'/%3E%3Crect x='56' y='128' width='64' height='14' rx='7' fill='%23059669'/%3E%3C/svg%3E"
+  />
+  <link id="app-manifest" rel="manifest" />
+
+  <!-- Google Fonts: Inter (opsional, tetap rapi dengan system font jika offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- jsPDF & jsPDF-AutoTable untuk Ekspor PDF Ukuran A5 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light only;
+      --navy-50: #f0f4f8;
+      --navy-100: #d9e2ec;
+      --navy-200: #bcccdc;
+      --navy-700: #1e3a5f;
+      --navy-800: #102a43;
+      --navy-900: #0a1929;
+
+      --slate-50: #f8fafc;
+      --slate-100: #f1f5f9;
+      --slate-200: #e2e8f0;
+      --slate-300: #cbd5e1;
+      --slate-400: #94a3b8;
+      --slate-500: #64748b;
+      --slate-600: #475569;
+      --slate-700: #334155;
+      --slate-800: #1e293b;
+      --slate-900: #0f172a;
+
+      --emerald-50: #ecfdf5;
+      --emerald-100: #d1fae5;
+      --emerald-200: #a7f3d0;
+      --emerald-500: #10b981;
+      --emerald-600: #059669;
+      --emerald-700: #047857;
+      --emerald-800: #065f46;
+      --emerald-900: #064e3b;
+      --emerald-950: #022c22;
+
+      --blue-50: #eff6ff;
+      --blue-200: #bfdbfe;
+      --blue-500: #3b82f6;
+      --blue-600: #2563eb;
+      --blue-700: #1d4ed8;
+      --blue-800: #1e40af;
+      --blue-900: #1e3a8a;
+      --blue-950: #172554;
+
+      --rose-50: #fff1f2;
+      --rose-100: #ffe4e6;
+      --rose-200: #fecdd3;
+      --rose-600: #e11d48;
+      --rose-700: #be123c;
+      --rose-800: #9f1239;
+      --rose-900: #881337;
+      --rose-950: #4c0519;
+
+      --indigo-50: #eef2ff;
+      --indigo-200: #c7d2fe;
+      --indigo-700: #4338ca;
+      --indigo-800: #3730a3;
+      --indigo-900: #312e81;
+      --indigo-950: #1e1b4b;
+
+      --amber-50: #fffbeb;
+      --amber-200: #fde68a;
+      --amber-900: #78350f;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      font-size: 16px;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--slate-200);
+      color: var(--slate-900);
+      min-height: 100vh;
+      min-height: 100dvh;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    input, select, button {
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+
+    button {
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* SHELL UTAMA 9:16 PORTRAIT */
+    #app-ui {
+      width: 100%;
+      max-width: 460px;
+      margin: 0 auto;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: var(--slate-50);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    }
+
+    @media (min-width: 520px) {
+      body {
+        padding: 16px 0;
+      }
+      #app-ui {
+        min-height: calc(100vh - 32px);
+        border-radius: 26px;
+        box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.16);
+        border: 1px solid rgba(203, 213, 225, 0.9);
+      }
+      .app-header {
+        border-top-left-radius: 25px;
+        border-top-right-radius: 25px;
+      }
+      .mobile-bottom-bar {
+        border-bottom-left-radius: 25px;
+        border-bottom-right-radius: 25px;
+      }
+    }
+
+    /* HEADER APP BAR */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background-color: var(--navy-800);
+      color: #ffffff;
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+    }
+
+    .header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .header-title-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .header-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      color: #ffffff;
+    }
+
+    .header-date {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--navy-100);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-header {
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 10px;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-header-sample {
+      color: #ffffff;
+      background-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-header-sample:active {
+      background-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .btn-header-reset {
+      color: var(--rose-100);
+      background-color: rgba(244, 63, 94, 0.28);
+      border: 1px solid rgba(253, 164, 175, 0.35);
+    }
+
+    .btn-header-reset:active {
+      background-color: rgba(244, 63, 94, 0.45);
+    }
+
+    /* KONTEN UTAMA */
+    .app-main {
+      padding: 14px 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    /* KARTU SECTION 01 - 05 */
+    .card {
+      background-color: #ffffff;
+      border: 1px solid var(--slate-200);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .step-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-navy { background-color: var(--navy-800); }
+    .step-rose { background-color: var(--rose-700); }
+    .step-indigo { background-color: var(--indigo-700); }
+    .step-emerald { background-color: var(--emerald-600); }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--slate-900);
+      line-height: 1.25;
+    }
+
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--slate-500);
+      margin-top: 1px;
+    }
+
+    .count-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .pill-navy {
+      background-color: var(--navy-50);
+      color: var(--navy-800);
+      border: 1px solid var(--navy-100);
+    }
+
+    .pill-rose {
+      background-color: var(--rose-50);
+      color: var(--rose-700);
+      border: 1px solid var(--rose-200);
+    }
+
+    .pill-indigo {
+      background-color: var(--indigo-50);
+      color: var(--indigo-800);
+      border: 1px solid var(--indigo-200);
+    }
+
+    .pill-slate {
+      background-color: var(--slate-100);
+      color: var(--slate-700);
+      border: 1px solid var(--slate-200);
+      border-radius: 999px;
+    }
+
+    /* FORM BOX */
+    .form-box {
+      background-color: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate-700);
+      margin-bottom: 4px;
+    }
+
+    .input-base {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      font-size: 16px;
+      color: var(--slate-900);
+      background-color: #ffffff;
+      border: 1px solid var(--slate-300);
+      border-radius: 11px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-base:focus {
+      border-color: var(--navy-700);
+      box-shadow: 0 0 0 2px rgba(30, 58, 95, 0.18);
+    }
+
+    .input-date {
+      height: 48px;
+      font-weight: 600;
+      background-color: var(--slate-50);
+    }
+
+    .input-date:focus {
+      background-color: #ffffff;
+    }
+
+    /* BARIS SEJAJAR: NO NOTA + METODE PEMBAYARAN */
+    .row-nota-method {
+      display: grid;
+      grid-template-columns: minmax(112px, 5fr) minmax(0, 7fr);
+      gap: 8px;
+      align-items: end;
+    }
+
+    .nota-group {
+      display: flex;
+      align-items: center;
+      height: 44px;
+      background-color: #ffffff;
+      border: 1px solid var(--slate-300);
+      border-radius: 11px;
+      overflow: hidden;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .nota-group:focus-within {
+      border-color: var(--navy-700);
+      box-shadow: 0 0 0 2px rgba(30, 58, 95, 0.18);
+    }
+
+    .nota-prefix {
+      height: 100%;
+      padding: 0 7px;
+      display: flex;
+      align-items: center;
+      background-color: var(--slate-100);
+      color: var(--slate-700);
+      font-size: 12.5px;
+      font-weight: 700;
+      border-right: 1px solid var(--slate-200);
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .nota-input {
+      width: 100%;
+      min-width: 0;
+      height: 100%;
+      padding: 0 4px;
+      border: none;
+      outline: none;
+      font-size: 16px;
+      font-weight: 700;
+      text-align: center;
+      color: var(--slate-900);
+      background-color: #ffffff;
+    }
+
+    .method-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .btn-method {
+      height: 44px;
+      padding: 0 6px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid var(--slate-300);
+      background-color: #ffffff;
+      color: var(--slate-600);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: all 0.15s ease;
+    }
+
+    .btn-method.active-cash {
+      border: 2px solid var(--emerald-600);
+      background-color: var(--emerald-50);
+      color: var(--emerald-950);
+      font-weight: 700;
+    }
+
+    .btn-method.active-tbca {
+      border: 2px solid var(--blue-600);
+      background-color: var(--blue-50);
+      color: var(--blue-950);
+      font-weight: 700;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-emerald { background-color: var(--emerald-500); }
+    .dot-blue { background-color: var(--blue-500); }
+
+    /* BARIS NOMINAL + TOMBOL TAMBAH */
+    .row-amount-action {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(105px, 5fr);
+      gap: 8px;
+      align-items: end;
+    }
+
+    .row-source-amount {
+      display: grid;
+      grid-template-columns: minmax(86px, 4fr) minmax(0, 8fr);
+      gap: 8px;
+      align-items: end;
+    }
+
+    .rp-wrap {
+      position: relative;
+    }
+
+    .rp-prefix {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--slate-400);
+      pointer-events: none;
+    }
+
+    .input-amount {
+      height: 48px;
+      padding-left: 34px;
+      padding-right: 12px;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .input-select {
+      height: 48px;
+      padding: 0 8px;
+      font-size: 14px;
+      font-weight: 600;
+      background-color: #ffffff;
+    }
+
+    /* TOMBOL AKSI */
+    .btn-primary {
+      width: 100%;
+      height: 48px;
+      padding: 0 12px;
+      border-radius: 11px;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-navy { background-color: var(--navy-800); }
+    .btn-rose { background-color: var(--rose-600); }
+    .btn-indigo { background-color: var(--indigo-700); }
+    .btn-emerald {
+      background-color: var(--emerald-600);
+      height: 50px;
+      font-size: 15px;
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
+    }
+
+    .btn-outline {
+      width: 100%;
+      height: 46px;
+      padding: 0 12px;
+      border-radius: 11px;
+      background-color: #ffffff;
+      color: var(--slate-800);
+      border: 1px solid var(--slate-300);
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-outline:active {
+      background-color: var(--slate-100);
+    }
+
+    /* QUICK CHIPS */
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate-700);
+      background-color: #ffffff;
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+    }
+
+    .chip:active {
+      background-color: var(--slate-100);
+    }
+
+    .chip-cash {
+      background-color: var(--emerald-50);
+      color: var(--emerald-800);
+      border-color: var(--emerald-200);
+    }
+
+    /* DAFTAR TRANSAKSI (KARTU VERTIKAL) */
+    .item-list {
+      border: 1px solid var(--slate-100);
+      border-radius: 12px;
+      overflow: hidden;
+      background-color: #ffffff;
+    }
+
+    .item-empty {
+      padding: 18px 12px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--slate-400);
+    }
+
+    .item-row {
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--slate-100);
+    }
+
+    .item-row:last-child {
+      border-bottom: none;
+    }
+
+    .item-left {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .item-sale-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .item-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--slate-900);
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    .item-desc {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--slate-900);
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    .item-sub {
+      font-size: 12px;
+      color: var(--slate-600);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .tag-cash {
+      background-color: var(--emerald-50);
+      color: var(--emerald-800);
+      border-color: var(--emerald-200);
+    }
+
+    .tag-tbca {
+      background-color: var(--blue-50);
+      color: var(--blue-800);
+      border-color: var(--blue-200);
+    }
+
+    .tag-amber {
+      background-color: var(--amber-50);
+      color: var(--amber-900);
+      border-color: var(--amber-200);
+      margin-top: 4px;
+      font-size: 11px;
+    }
+
+    .tag-slate {
+      background-color: var(--slate-100);
+      color: var(--slate-700);
+      border-color: var(--slate-200);
+      margin-top: 4px;
+      font-size: 11px;
+    }
+
+    .item-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .item-amount {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--slate-900);
+      white-space: nowrap;
+    }
+
+    .amount-rose { color: var(--rose-700); }
+    .amount-indigo { color: var(--indigo-900); }
+
+    .btn-delete {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--slate-400);
+      flex-shrink: 0;
+    }
+
+    .btn-delete:active {
+      color: var(--rose-600);
+      background-color: var(--rose-100);
+    }
+
+    /* SUBTOTAL BOXES */
+    .subtotal-stack {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--slate-200);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .subtotal-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 11px;
+      font-size: 13px;
+    }
+
+    .sub-emerald {
+      background-color: var(--emerald-50);
+      border: 1px solid var(--emerald-200);
+      color: var(--emerald-900);
+    }
+
+    .sub-blue {
+      background-color: var(--blue-50);
+      border: 1px solid var(--blue-200);
+      color: var(--blue-900);
+    }
+
+    .sub-navy {
+      background-color: var(--navy-50);
+      border: 1px solid var(--navy-200);
+      color: var(--navy-900);
+      padding: 10px 12px;
+    }
+
+    .sub-rose {
+      margin-top: 12px;
+      background-color: var(--rose-50);
+      border: 1px solid var(--rose-200);
+      color: var(--rose-900);
+      padding: 10px 12px;
+    }
+
+    .sub-indigo {
+      margin-top: 12px;
+      background-color: var(--indigo-50);
+      border: 1px solid var(--indigo-200);
+      color: var(--indigo-900);
+      padding: 10px 12px;
+    }
+
+    /* RINGKASAN SECTION 05 */
+    #section-summary {
+      scroll-margin-top: 76px;
+    }
+
+    .cash-hero {
+      background-color: var(--navy-800);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .cash-hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .cash-hero-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--navy-100);
+    }
+
+    .cash-hero-badge {
+      font-size: 11px;
+      font-weight: 600;
+      background-color: rgba(255, 255, 255, 0.16);
+      padding: 2px 8px;
+      border-radius: 6px;
+      color: #ffffff;
+    }
+
+    .cash-hero-value {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+
+    .cash-hero-formula {
+      font-size: 12px;
+      color: var(--navy-100);
+      margin-top: 6px;
+    }
+
+    .summary-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .summary-box {
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+
+    .summary-box-slate {
+      background-color: var(--slate-50);
+      border: 1px solid var(--slate-200);
+    }
+
+    .summary-box-rose {
+      background-color: var(--rose-50);
+      border: 1px solid var(--rose-200);
+      color: var(--rose-950);
+    }
+
+    .summary-box-indigo {
+      background-color: var(--indigo-50);
+      border: 1px solid var(--indigo-200);
+      color: var(--indigo-950);
+    }
+
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .summary-divider {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--slate-200);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+      color: var(--slate-700);
+    }
+
+    .export-actions {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--slate-100);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* BAR BAWAH STICKY */
+    .mobile-bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 460px;
+      z-index: 30;
+      background-color: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-top: 1px solid var(--slate-200);
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+    }
+
+    .bottom-bar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .bottom-cash-link {
+      text-decoration: none;
+      min-width: 0;
+      flex: 1;
+      display: block;
+    }
+
+    .bottom-cash-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--slate-500);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      line-height: 1.1;
+    }
+
+    .bottom-cash-value {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--emerald-700);
+      line-height: 1.25;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-sticky-pdf {
+      height: 44px;
+      padding: 0 16px;
+      background-color: var(--emerald-600);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 5px rgba(5, 150, 105, 0.24);
+    }
+
+    .btn-sticky-pdf:active {
+      transform: scale(0.97);
+    }
+
+    /* MODAL KONFIRMASI */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-box {
+      background-color: #ffffff;
+      border-radius: 16px;
+      max-width: 360px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 20px 30px rgba(15, 23, 42, 0.25);
+      border: 1px solid var(--slate-200);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--slate-900);
+      margin-bottom: 6px;
+    }
+
+    .modal-msg {
+      font-size: 14px;
+      color: var(--slate-600);
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-modal-cancel {
+      height: 44px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--slate-700);
+      background-color: var(--slate-100);
+    }
+
+    .btn-modal-ok {
+      height: 44px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #ffffff;
+      background-color: var(--navy-800);
+    }
+
+    .btn-modal-ok.danger {
+      background-color: var(--rose-600);
+    }
+
+    /* TOAST NOTIFIKASI */
+    #toast-container {
+      position: fixed;
+      bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 92%;
+      max-width: 420px;
+      pointer-events: none;
+    }
+
+    .toast-item {
+      padding: 10px 14px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 500;
+      text-align: center;
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast-info { background-color: var(--navy-800); }
+    .toast-success { background-color: var(--emerald-700); }
+    .toast-error { background-color: var(--rose-700); }
+
+    /* AREA CETAK LANGSUNG A5 */
+    #print-area {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: A5 portrait;
+        margin: 8mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+      }
+      #app-ui,
+      #toast-container,
+      #confirm-modal {
+        display: none !important;
+      }
+      #print-area {
+        display: block !important;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+        font-size: 9.5px;
+        line-height: 1.35;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================================================================== -->
+  <!-- ANTARMUKA SMARTPHONE VERTIKAL 9:16 (ALUR 01 - 05)                     -->
+  <!-- ===================================================================== -->
+  <div id="app-ui">
+
+    <!-- HEADER STICKY RINGKAS -->
+    <header class="app-header">
+      <div class="header-row">
+        <div class="header-title-wrap">
+          <h1 class="header-title">Laporan Harian Kas</h1>
+          <p id="header-date-display" class="header-date">-</p>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" onclick="requestLoadSample()" class="btn-header btn-header-sample">
+            Contoh
+          </button>
+          <button type="button" onclick="requestResetReport()" class="btn-header btn-header-reset">
+            Reset
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- KONTEN UTAMA SATU KOLOM VERTIKAL (01 -> 05) -->
+    <main class="app-main">
+
+      <!-- ================================================================= -->
+      <!-- 01. INPUT TANGGAL (DEFAULT HARI INI, BISA DIUBAH)                 -->
+      <!-- ================================================================= -->
+      <section class="card">
+        <div class="card-header" style="margin-bottom: 10px;">
+          <div class="card-header-left">
+            <span class="step-badge step-navy">01</span>
+            <div>
+              <h2 class="card-title">Tanggal Laporan</h2>
+              <p class="card-subtitle">Default hari ini, ketuk untuk ubah</p>
+            </div>
+          </div>
+        </div>
+        <input type="date" id="input-date" class="input-base input-date" />
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 02. INPUT NOMOR NOTA (KM-00***) SEJAJAR METODE PEMBAYARAN         -->
+      <!-- ================================================================= -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <span class="step-badge step-navy">02</span>
+            <div>
+              <h2 class="card-title">Penjualan Harian</h2>
+              <p class="card-subtitle">Isi 3 digit akhir nota <strong style="color:#334155;">KM-00***</strong></p>
+            </div>
+          </div>
+          <span id="badge-sales-count" class="count-pill pill-navy tabular-nums">0 nota</span>
+        </div>
+
+        <!-- Form Input: Baris 1 (No. Nota SEJAJAR Metode Bayar) -->
+        <div class="form-box">
+          <div class="row-nota-method">
+            <div>
+              <label for="sale-nota-digits" class="field-label">No. Nota</label>
+              <div class="nota-group">
+                <span class="nota-prefix">KM-00</span>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="3"
+                  id="sale-nota-digits"
+                  placeholder="440"
+                  class="nota-input tabular-nums"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label">Metode Pembayaran</label>
+              <div class="method-grid">
+                <button type="button" id="sale-method-cash" onclick="setSaleMethod('Cash')" class="btn-method">
+                  <span class="dot dot-emerald"></span>
+                  <span>Cash</span>
+                </button>
+                <button type="button" id="sale-method-tbca" onclick="setSaleMethod('TBCA / QRIS')" class="btn-method">
+                  <span class="dot dot-blue"></span>
+                  <span>TBCA/QRIS</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Baris 2: Nominal + Tombol Tambah -->
+          <div class="row-amount-action">
+            <div>
+              <label for="sale-amount" class="field-label">Nominal (Rp)</label>
+              <div class="rp-wrap">
+                <span class="rp-prefix">Rp</span>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  id="sale-amount"
+                  placeholder="760.000"
+                  class="input-base input-amount tabular-nums"
+                />
+              </div>
+            </div>
+            <div>
+              <button type="button" onclick="addSale()" class="btn-primary btn-navy">
+                + Tambah
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daftar Penjualan -->
+        <div id="sales-list" class="item-list"></div>
+
+        <!-- Subtotal Penjualan -->
+        <div class="subtotal-stack">
+          <div class="subtotal-row sub-emerald">
+            <span style="font-weight:500;">Subtotal Cash</span>
+            <span id="sub-sales-cash" class="tabular-nums" style="font-weight:700;font-size:14px;">Rp 0</span>
+          </div>
+          <div class="subtotal-row sub-blue">
+            <span style="font-weight:500;">Subtotal TBCA / QRIS</span>
+            <span id="sub-sales-tbca" class="tabular-nums" style="font-weight:700;font-size:14px;">Rp 0</span>
+          </div>
+          <div class="subtotal-row sub-navy">
+            <span style="font-weight:700;">Total Penjualan</span>
+            <span id="sub-sales-total" class="tabular-nums" style="font-weight:800;font-size:15px;">Rp 0</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 03. INPUT PENGELUARAN & KETERANGAN                                -->
+      <!-- ================================================================= -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <span class="step-badge step-rose">03</span>
+            <div>
+              <h2 class="card-title">Pengeluaran &amp; Keterangan</h2>
+              <p class="card-subtitle">Biaya operasional harian</p>
+            </div>
+          </div>
+          <span id="badge-expenses-count" class="count-pill pill-rose tabular-nums">0 item</span>
+        </div>
+
+        <div class="form-box">
+          <div class="chips-wrap">
+            <button type="button" onclick="quickFillExpense('Kuli Panggul')" class="chip">Kuli Panggul</button>
+            <button type="button" onclick="quickFillExpense('Parkir GoSend Ambil Barang')" class="chip">Parkir GoSend</button>
+            <button type="button" onclick="quickFillExpense('Ongkir / Ekspedisi')" class="chip">Ongkir</button>
+            <button type="button" onclick="quickFillExpense('Plastik / Packing')" class="chip">Packing</button>
+          </div>
+
+          <div>
+            <label for="expense-desc" class="field-label">Keterangan Pengeluaran</label>
+            <input type="text" id="expense-desc" placeholder="Contoh: Kuli Panggul" class="input-base" />
+          </div>
+
+          <div class="row-source-amount">
+            <div>
+              <label for="expense-source" class="field-label">Sumber</label>
+              <select id="expense-source" class="input-base input-select">
+                <option value="Cash">Cash</option>
+                <option value="TBCA">TBCA</option>
+              </select>
+            </div>
+            <div>
+              <label for="expense-amount" class="field-label">Nominal (Rp)</label>
+              <div class="rp-wrap">
+                <span class="rp-prefix">Rp</span>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  id="expense-amount"
+                  placeholder="15.000"
+                  class="input-base input-amount tabular-nums"
+                />
+              </div>
+            </div>
+          </div>
+
+          <button type="button" onclick="addExpense()" class="btn-primary btn-rose">
+            + Tambah Pengeluaran
+          </button>
+        </div>
+
+        <div id="expenses-list" class="item-list"></div>
+
+        <div class="subtotal-row sub-rose">
+          <span style="font-weight:700;font-size:14px;">Total Pengeluaran</span>
+          <span id="sub-expenses-total" class="tabular-nums" style="font-weight:800;font-size:15px;">Rp 0</span>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 04. INPUT PEMBAYARAN PIUTANG & KETERANGANNYA                      -->
+      <!-- ================================================================= -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <span class="step-badge step-indigo">04</span>
+            <div>
+              <h2 class="card-title">Pembayaran Piutang</h2>
+              <p class="card-subtitle">Terpisah dari omzet penjualan harian</p>
+            </div>
+          </div>
+          <span id="badge-receivables-count" class="count-pill pill-indigo tabular-nums">0 item</span>
+        </div>
+
+        <div class="form-box">
+          <div class="chips-wrap">
+            <button type="button" onclick="quickFillReceivableMethod('TBCA Msk Rek Edbert')" class="chip">TBCA Rek Edbert</button>
+            <button type="button" onclick="quickFillReceivableMethod('TBCA Toko')" class="chip">TBCA Toko</button>
+            <button type="button" onclick="quickFillReceivableMethod('Cash (Tunai)')" class="chip chip-cash">Cash (Tunai)</button>
+          </div>
+
+          <div>
+            <label for="rec-customer" class="field-label">Nama Pelanggan</label>
+            <input type="text" id="rec-customer" placeholder="Contoh: Gajah Fasion" class="input-base" />
+          </div>
+
+          <div>
+            <label for="rec-method" class="field-label">Keterangan / Rekening Tujuan</label>
+            <input type="text" id="rec-method" placeholder="Contoh: TBCA Msk Rek Edbert" class="input-base" />
+          </div>
+
+          <div class="row-amount-action">
+            <div>
+              <label for="rec-amount" class="field-label">Nominal (Rp)</label>
+              <div class="rp-wrap">
+                <span class="rp-prefix">Rp</span>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  id="rec-amount"
+                  placeholder="14.830.000"
+                  class="input-base input-amount tabular-nums"
+                />
+              </div>
+            </div>
+            <div>
+              <button type="button" onclick="addReceivable()" class="btn-primary btn-indigo">
+                + Tambah
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="receivables-list" class="item-list"></div>
+
+        <div class="subtotal-row sub-indigo">
+          <span style="font-weight:700;font-size:14px;">Total Piutang Masuk</span>
+          <span id="sub-receivables-total" class="tabular-nums" style="font-weight:800;font-size:15px;">Rp 0</span>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 05. RINGKASAN KEUANGAN & OUTPUT UNDUH PDF (UKURAN CETAK A5)       -->
+      <!-- ================================================================= -->
+      <section id="section-summary" class="card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <span class="step-badge step-emerald">05</span>
+            <h2 class="card-title">Ringkasan &amp; Output PDF</h2>
+          </div>
+          <span class="count-pill pill-slate">Kertas A5</span>
+        </div>
+
+        <!-- Highlight Utama: Sisa Kas Tunai -->
+        <div class="cash-hero">
+          <div class="cash-hero-top">
+            <span class="cash-hero-label">Sisa Kas Tunai (Cash Fisik)</span>
+            <span class="cash-hero-badge">Setoran</span>
+          </div>
+          <div id="sum-net-cash" class="cash-hero-value tabular-nums">Rp 0</div>
+          <p id="sum-net-cash-formula" class="cash-hero-formula tabular-nums">
+            Cash Masuk Rp 0 − Pengeluaran Cash Rp 0
+          </p>
+        </div>
+
+        <!-- Rincian Ringkas -->
+        <div class="summary-cards">
+          <div class="summary-box summary-box-slate">
+            <div class="summary-line" style="font-weight:700;color:#0f172a;">
+              <span>Total Penjualan Harian</span>
+              <span id="sum-sales-total" class="tabular-nums" style="font-size:15px;color:#0a1929;">Rp 0</span>
+            </div>
+            <div class="summary-divider">
+              <div class="summary-line">
+                <span>• Cash (Tunai)</span>
+                <span id="sum-sales-cash" class="tabular-nums" style="font-weight:600;color:#047857;">Rp 0</span>
+              </div>
+              <div class="summary-line">
+                <span>• TBCA / QRIS</span>
+                <span id="sum-sales-tbca" class="tabular-nums" style="font-weight:600;color:#1d4ed8;">Rp 0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="summary-box summary-box-rose">
+            <div class="summary-line" style="font-weight:700;">
+              <span>Total Pengeluaran</span>
+              <span id="sum-expenses-total" class="tabular-nums" style="font-size:15px;">Rp 0</span>
+            </div>
+            <div class="summary-line" style="margin-top:6px;font-size:13px;color:#9f1239;">
+              <span>• Dari Kas Tunai (Cash)</span>
+              <span id="sum-expenses-cash" class="tabular-nums" style="font-weight:600;">Rp 0</span>
+            </div>
+          </div>
+
+          <div class="summary-box summary-box-indigo">
+            <div class="summary-line" style="font-weight:700;">
+              <span>Pembayaran Piutang</span>
+              <span id="sum-receivables-total" class="tabular-nums" style="font-size:15px;">Rp 0</span>
+            </div>
+            <p style="font-size:12px;color:#3730a3;opacity:0.85;margin-top:4px;">Dicatat terpisah dari omzet harian</p>
+          </div>
+        </div>
+
+        <!-- Tombol Ekspor PDF A5 & Cetak -->
+        <div class="export-actions">
+          <button type="button" onclick="generatePDF()" class="btn-primary btn-emerald">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Unduh Laporan PDF (A5)
+          </button>
+
+          <button type="button" onclick="printReport()" class="btn-outline">
+            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            Cetak Langsung (A5)
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- BAR BAWAH STICKY -->
+    <div id="mobile-bottom-bar" class="mobile-bottom-bar">
+      <div class="bottom-bar-inner">
+        <a href="#section-summary" class="bottom-cash-link">
+          <div class="bottom-cash-label">Sisa Cash Fisik</div>
+          <div id="sticky-net-cash" class="bottom-cash-value tabular-nums">Rp 0</div>
+        </a>
+        <button type="button" onclick="generatePDF()" class="btn-sticky-pdf">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          PDF A5
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AREA CETAK LANGSUNG (@media print ukuran A5) -->
+  <div id="print-area"></div>
+
+  <!-- MODAL KONFIRMASI -->
+  <div id="confirm-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 id="confirm-title" class="modal-title">Konfirmasi</h3>
+      <p id="confirm-message" class="modal-msg">Apakah Anda yakin?</p>
+      <div class="modal-actions">
+        <button type="button" onclick="closeConfirmModal()" class="btn-modal-cancel">Batal</button>
+        <button type="button" id="confirm-ok-btn" class="btn-modal-ok">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFIKASI -->
+  <div id="toast-container"></div>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIKA JAVASCRIPT                                                     -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'laporan_harian_toko_v2';
+
+    // Inisialisasi Web App Manifest dinamis agar tampil Full Screen (standalone) saat dibuka dari Home Screen Android
+    (function initWebAppManifest() {
+      try {
+        const iconUrl =
+          "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23102a43'/%3E%3Crect x='38' y='32' width='116' height='128' rx='16' fill='%23ffffff'/%3E%3Crect x='56' y='56' width='56' height='12' rx='6' fill='%23102a43'/%3E%3Crect x='56' y='82' width='80' height='10' rx='5' fill='%2394a3b8'/%3E%3Crect x='56' y='104' width='80' height='10' rx='5' fill='%2394a3b8'/%3E%3Crect x='56' y='128' width='64' height='14' rx='7' fill='%23059669'/%3E%3C/svg%3E";
+        const startUrl = window.location.href.split('#')[0];
+        const manifest = {
+          name: 'Laporan Harian Kas',
+          short_name: 'Laporan Kas',
+          start_url: startUrl,
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#f8fafc',
+          theme_color: '#102a43',
+          icons: [
+            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestLink = document.getElementById('app-manifest');
+        if (manifestLink) {
+          manifestLink.setAttribute('href', URL.createObjectURL(blob));
+        }
+      } catch (e) {
+        console.error('Gagal menginisialisasi manifest web app:', e);
+      }
+    })();
+
+    function getTodayISO() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function getEmptyTodayState() {
+      return {
+        date: getTodayISO(),
+        sales: [],
+        expenses: [],
+        receivables: []
+      };
+    }
+
+    function getSampleData() {
+      return {
+        date: '2026-12-22',
+        sales: [
+          { id: 1, nota: 'KM-00440', method: 'Cash', amount: 760000 },
+          { id: 2, nota: 'KM-00437', method: 'Cash', amount: 510000 },
+          { id: 3, nota: 'KM-00438', method: 'TBCA / QRIS', amount: 320000 },
+          { id: 4, nota: 'KM-00439', method: 'TBCA / QRIS', amount: 640000 }
+        ],
+        expenses: [
+          { id: 1, desc: 'Kuli Panggul', source: 'Cash', amount: 15000 },
+          { id: 2, desc: 'Parkir GoSend Ambil Barang', source: 'Cash', amount: 5000 }
+        ],
+        receivables: [
+          { id: 1, customer: 'Gajah Fasion', method: 'TBCA Msk Rek Edbert', amount: 14830000 }
+        ]
+      };
+    }
+
+    let state = getEmptyTodayState();
+    let selectedSaleMethod = 'Cash';
+    let confirmCallback = null;
+
+    // -----------------------------------------------------------------------
+    // UTILITAS FORMAT
+    // -----------------------------------------------------------------------
+    function formatRp(num) {
+      const n = Number(num) || 0;
+      const prefix = n < 0 ? '-Rp ' : 'Rp ';
+      return prefix + Math.abs(n).toLocaleString('id-ID');
+    }
+
+    function formatNumberInput(value) {
+      const digits = String(value).replace(/\D/g, '');
+      if (!digits) return '';
+      return parseInt(digits, 10).toLocaleString('id-ID');
+    }
+
+    function parseNumberInput(value) {
+      const digits = String(value).replace(/\D/g, '');
+      return digits ? parseInt(digits, 10) : 0;
+    }
+
+    function formatIndonesianDate(isoDate) {
+      if (!isoDate) return '-';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      const dateObj = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const months = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      ];
+      return `${days[dateObj.getDay()]}, ${dateObj.getDate()} ${months[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
+    }
+
+    function isCashMethod(text) {
+      const t = (text || '').toLowerCase();
+      return t.includes('cash') || t.includes('tunai');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // -----------------------------------------------------------------------
+    // TOAST & MODAL
+    // -----------------------------------------------------------------------
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const cls = type === 'error' ? 'toast-error' : type === 'success' ? 'toast-success' : 'toast-info';
+      el.className = `toast-item ${cls}`;
+      el.textContent = message;
+      container.appendChild(el);
+
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    function openConfirmModal(title, message, onConfirm, isDanger = false) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const okBtn = document.getElementById('confirm-ok-btn');
+      okBtn.className = isDanger ? 'btn-modal-ok danger' : 'btn-modal-ok';
+      confirmCallback = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirmModal();
+    });
+
+    // -----------------------------------------------------------------------
+    // LOCALSTORAGE
+    // -----------------------------------------------------------------------
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Gagal menyimpan:', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.sales)) {
+            state = parsed;
+            if (!state.date) state.date = getTodayISO();
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Gagal membaca data:', e);
+      }
+      state = getEmptyTodayState();
+    }
+
+    // -----------------------------------------------------------------------
+    // PILIHAN METODE PEMBAYARAN
+    // -----------------------------------------------------------------------
+    function setSaleMethod(method) {
+      selectedSaleMethod = method;
+      const btnCash = document.getElementById('sale-method-cash');
+      const btnTbca = document.getElementById('sale-method-tbca');
+
+      btnCash.className = method === 'Cash' ? 'btn-method active-cash' : 'btn-method';
+      btnTbca.className = method === 'Cash' ? 'btn-method' : 'btn-method active-tbca';
+    }
+
+    // -----------------------------------------------------------------------
+    // AKSI TAMBAH & HAPUS
+    // -----------------------------------------------------------------------
+    function addSale() {
+      const digitsEl = document.getElementById('sale-nota-digits');
+      const amountEl = document.getElementById('sale-amount');
+      const rawDigits = digitsEl.value.replace(/\D/g, '').slice(0, 3);
+      const amount = parseNumberInput(amountEl.value);
+
+      if (!rawDigits) {
+        showToast('Masukkan 3 digit terakhir nomor nota.', 'error');
+        digitsEl.focus();
+        return;
+      }
+      if (amount <= 0) {
+        showToast('Masukkan nominal penjualan yang valid.', 'error');
+        amountEl.focus();
+        return;
+      }
+
+      const formattedNota = `KM-00${rawDigits.padStart(3, '0')}`;
+
+      state.sales.push({
+        id: Date.now(),
+        nota: formattedNota,
+        method: selectedSaleMethod,
+        amount
+      });
+
+      digitsEl.value = '';
+      amountEl.value = '';
+      digitsEl.focus();
+
+      saveState();
+      renderAll();
+      showToast(`Nota ${formattedNota} berhasil ditambahkan.`, 'success');
+    }
+
+    function deleteSale(id) {
+      state.sales = state.sales.filter((item) => item.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function quickFillExpense(label) {
+      document.getElementById('expense-desc').value = label;
+      document.getElementById('expense-amount').focus();
+    }
+
+    function addExpense() {
+      const descEl = document.getElementById('expense-desc');
+      const sourceEl = document.getElementById('expense-source');
+      const amountEl = document.getElementById('expense-amount');
+
+      const desc = descEl.value.trim();
+      const source = sourceEl.value;
+      const amount = parseNumberInput(amountEl.value);
+
+      if (!desc) {
+        showToast('Masukkan keterangan pengeluaran.', 'error');
+        descEl.focus();
+        return;
+      }
+      if (amount <= 0) {
+        showToast('Masukkan nominal pengeluaran yang valid.', 'error');
+        amountEl.focus();
+        return;
+      }
+
+      state.expenses.push({
+        id: Date.now(),
+        desc,
+        source,
+        amount
+      });
+
+      descEl.value = '';
+      amountEl.value = '';
+      descEl.focus();
+
+      saveState();
+      renderAll();
+      showToast('Pengeluaran berhasil dicatat.', 'success');
+    }
+
+    function deleteExpense(id) {
+      state.expenses = state.expenses.filter((item) => item.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function quickFillReceivableMethod(label) {
+      document.getElementById('rec-method').value = label;
+      if (!document.getElementById('rec-customer').value.trim()) {
+        document.getElementById('rec-customer').focus();
+      } else {
+        document.getElementById('rec-amount').focus();
+      }
+    }
+
+    function addReceivable() {
+      const custEl = document.getElementById('rec-customer');
+      const methodEl = document.getElementById('rec-method');
+      const amountEl = document.getElementById('rec-amount');
+
+      const customer = custEl.value.trim();
+      const method = methodEl.value.trim() || 'Transfer';
+      const amount = parseNumberInput(amountEl.value);
+
+      if (!customer) {
+        showToast('Masukkan nama pelanggan.', 'error');
+        custEl.focus();
+        return;
+      }
+      if (amount <= 0) {
+        showToast('Masukkan nominal pembayaran piutang.', 'error');
+        amountEl.focus();
+        return;
+      }
+
+      state.receivables.push({
+        id: Date.now(),
+        customer,
+        method,
+        amount
+      });
+
+      custEl.value = '';
+      methodEl.value = '';
+      amountEl.value = '';
+      custEl.focus();
+
+      saveState();
+      renderAll();
+      showToast(`Pembayaran piutang ${customer} dicatat.`, 'success');
+    }
+
+    function deleteReceivable(id) {
+      state.receivables = state.receivables.filter((item) => item.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function requestLoadSample() {
+      openConfirmModal(
+        'Muat Data Contoh?',
+        'Data saat ini akan diganti dengan contoh catatan tanggal 22/12/2026 (KM-00440 s/d KM-00439).',
+        () => {
+          state = getSampleData();
+          saveState();
+          syncDateInput();
+          renderAll();
+          showToast('Data contoh berhasil dimuat.', 'success');
+        }
+      );
+    }
+
+    function requestResetReport() {
+      openConfirmModal(
+        'Kosongkan Laporan?',
+        'Semua catatan saat ini akan dihapus dan tanggal dikembalikan ke hari ini.',
+        () => {
+          state = getEmptyTodayState();
+          saveState();
+          syncDateInput();
+          renderAll();
+          showToast('Laporan baru siap diisi untuk hari ini.', 'info');
+        },
+        true
+      );
+    }
+
+    // -----------------------------------------------------------------------
+    // KALKULASI RINGKASAN
+    // -----------------------------------------------------------------------
+    function getTotals() {
+      const salesCash = state.sales
+        .filter((s) => s.method === 'Cash')
+        .reduce((acc, s) => acc + s.amount, 0);
+
+      const salesTbca = state.sales
+        .filter((s) => s.method !== 'Cash')
+        .reduce((acc, s) => acc + s.amount, 0);
+
+      const salesTotal = salesCash + salesTbca;
+
+      const expensesCash = state.expenses
+        .filter((e) => e.source === 'Cash')
+        .reduce((acc, e) => acc + e.amount, 0);
+
+      const expensesTotal = state.expenses.reduce((acc, e) => acc + e.amount, 0);
+
+      const receivablesCash = state.receivables
+        .filter((r) => isCashMethod(r.method))
+        .reduce((acc, r) => acc + r.amount, 0);
+
+      const receivablesTotal = state.receivables.reduce((acc, r) => acc + r.amount, 0);
+
+      const totalCashIn = salesCash + receivablesCash;
+      const netCash = totalCashIn - expensesCash;
+
+      return {
+        salesCash,
+        salesTbca,
+        salesTotal,
+        expensesCash,
+        expensesTotal,
+        receivablesCash,
+        receivablesTotal,
+        totalCashIn,
+        netCash
+      };
+    }
+
+    // -----------------------------------------------------------------------
+    // RENDER ANTARMUKA
+    // -----------------------------------------------------------------------
+    function syncDateInput() {
+      document.getElementById('input-date').value = state.date || getTodayISO();
+      document.getElementById('header-date-display').textContent = formatIndonesianDate(state.date);
+    }
+
+    const trashIconSvg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+      </svg>`;
+
+    function renderAll() {
+      const t = getTotals();
+
+      document.getElementById('badge-sales-count').textContent = `${state.sales.length} nota`;
+      document.getElementById('badge-expenses-count').textContent = `${state.expenses.length} item`;
+      document.getElementById('badge-receivables-count').textContent = `${state.receivables.length} item`;
+
+      // 02. Daftar Penjualan
+      const salesList = document.getElementById('sales-list');
+      if (state.sales.length === 0) {
+        salesList.innerHTML = `
+          <div class="item-empty">
+            Belum ada penjualan. Isi 3 digit akhir nota KM-00*** &amp; nominal di atas.
+          </div>`;
+      } else {
+        salesList.innerHTML = state.sales
+          .map((item) => {
+            const tagClass = item.method === 'Cash' ? 'tag tag-cash' : 'tag tag-tbca';
+            return `
+              <div class="item-row">
+                <div class="item-left item-sale-left">
+                  <span class="item-title tabular-nums">${escapeHtml(item.nota)}</span>
+                  <span class="${tagClass}">${escapeHtml(item.method)}</span>
+                </div>
+                <div class="item-right">
+                  <span class="item-amount tabular-nums">${formatRp(item.amount)}</span>
+                  <button type="button" onclick="deleteSale(${item.id})" aria-label="Hapus nota" class="btn-delete">
+                    ${trashIconSvg}
+                  </button>
+                </div>
+              </div>`;
+          })
+          .join('');
+      }
+
+      document.getElementById('sub-sales-cash').textContent = formatRp(t.salesCash);
+      document.getElementById('sub-sales-tbca').textContent = formatRp(t.salesTbca);
+      document.getElementById('sub-sales-total').textContent = formatRp(t.salesTotal);
+
+      // 03. Daftar Pengeluaran
+      const expList = document.getElementById('expenses-list');
+      if (state.expenses.length === 0) {
+        expList.innerHTML = `<div class="item-empty">Belum ada pengeluaran hari ini.</div>`;
+      } else {
+        expList.innerHTML = state.expenses
+          .map((item) => {
+            const tagClass = item.source === 'Cash' ? 'tag tag-amber' : 'tag tag-slate';
+            return `
+              <div class="item-row">
+                <div class="item-left">
+                  <div class="item-desc">${escapeHtml(item.desc)}</div>
+                  <span class="${tagClass}">Sumber: ${escapeHtml(item.source)}</span>
+                </div>
+                <div class="item-right">
+                  <span class="item-amount amount-rose tabular-nums">${formatRp(item.amount)}</span>
+                  <button type="button" onclick="deleteExpense(${item.id})" aria-label="Hapus pengeluaran" class="btn-delete">
+                    ${trashIconSvg}
+                  </button>
+                </div>
+              </div>`;
+          })
+          .join('');
+      }
+      document.getElementById('sub-expenses-total').textContent = formatRp(t.expensesTotal);
+
+      // 04. Daftar Piutang
+      const recList = document.getElementById('receivables-list');
+      if (state.receivables.length === 0) {
+        recList.innerHTML = `<div class="item-empty">Tidak ada pembayaran piutang hari ini.</div>`;
+      } else {
+        recList.innerHTML = state.receivables
+          .map((item) => {
+            const cashBadge = isCashMethod(item.method)
+              ? ' <span class="tag tag-cash" style="font-size:10.5px;margin-left:4px;">Masuk Kas</span>'
+              : '';
+            return `
+              <div class="item-row">
+                <div class="item-left">
+                  <div class="item-title">${escapeHtml(item.customer)}</div>
+                  <div class="item-sub">${escapeHtml(item.method)}${cashBadge}</div>
+                </div>
+                <div class="item-right">
+                  <span class="item-amount amount-indigo tabular-nums">${formatRp(item.amount)}</span>
+                  <button type="button" onclick="deleteReceivable(${item.id})" aria-label="Hapus piutang" class="btn-delete">
+                    ${trashIconSvg}
+                  </button>
+                </div>
+              </div>`;
+          })
+          .join('');
+      }
+      document.getElementById('sub-receivables-total').textContent = formatRp(t.receivablesTotal);
+
+      // 05. Ringkasan Keuangan & Sticky Bar
+      document.getElementById('sum-net-cash').textContent = formatRp(t.netCash);
+      document.getElementById('sticky-net-cash').textContent = formatRp(t.netCash);
+      document.getElementById('sum-net-cash-formula').textContent =
+        `Cash Masuk ${formatRp(t.totalCashIn)} − Pengeluaran Cash ${formatRp(t.expensesCash)}`;
+
+      document.getElementById('sum-sales-total').textContent = formatRp(t.salesTotal);
+      document.getElementById('sum-sales-cash').textContent = formatRp(t.salesCash);
+      document.getElementById('sum-sales-tbca').textContent = formatRp(t.salesTbca);
+
+      document.getElementById('sum-expenses-total').textContent = formatRp(t.expensesTotal);
+      document.getElementById('sum-expenses-cash').textContent = formatRp(t.expensesCash);
+
+      document.getElementById('sum-receivables-total').textContent = formatRp(t.receivablesTotal);
+    }
+
+    // -----------------------------------------------------------------------
+    // 05. EKSPOR PDF UKURAN CETAK A5 (TANPA DIBUAT & DIPERIKSA)
+    // -----------------------------------------------------------------------
+    function generatePDF() {
+      try {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('Sedang offline — gunakan tombol Cetak Langsung (A5) lalu pilih Simpan sebagai PDF.', 'error');
+          return;
+        }
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a5' });
+        const t = getTotals();
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        const margin = 9;
+        const contentWidth = pageWidth - margin * 2;
+        let y = 11;
+
+        const navy = [16, 42, 67];
+        const slate = [71, 85, 105];
+        const emerald = [6, 95, 70];
+        const rose = [159, 18, 57];
+        const indigo = [49, 46, 129];
+
+        // HEADER A5
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(...navy);
+        doc.text('LAPORAN HARIAN KAS & PENJUALAN', margin, y);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(...slate);
+        doc.text(formatIndonesianDate(state.date), pageWidth - margin, y, { align: 'right' });
+
+        y += 3.5;
+        doc.setDrawColor(203, 213, 225);
+        doc.setLineWidth(0.35);
+        doc.line(margin, y, pageWidth - margin, y);
+        y += 4;
+
+        // 4 KOTAK RINGKASAN (2x2)
+        const boxGap = 2.5;
+        const boxW = (contentWidth - boxGap) / 2;
+        const boxH = 12;
+        const kpis = [
+          { label: 'TOTAL PENJUALAN', value: formatRp(t.salesTotal), bg: [241, 245, 249], color: navy },
+          { label: 'SISA KAS TUNAI (FISIK)', value: formatRp(t.netCash), bg: [236, 253, 245], color: emerald },
+          { label: 'TOTAL PENGELUARAN', value: formatRp(t.expensesTotal), bg: [255, 241, 242], color: rose },
+          { label: 'PEMBAYARAN PIUTANG', value: formatRp(t.receivablesTotal), bg: [238, 242, 255], color: indigo }
+        ];
+
+        kpis.forEach((k, idx) => {
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          const bx = margin + col * (boxW + boxGap);
+          const by = y + row * (boxH + boxGap);
+
+          doc.setFillColor(...k.bg);
+          doc.roundedRect(bx, by, boxW, boxH, 1.8, 1.8, 'F');
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(6.2);
+          doc.setTextColor(100, 116, 139);
+          doc.text(k.label, bx + 2.5, by + 4.2);
+
+          doc.setFontSize(9.5);
+          doc.setTextColor(...k.color);
+          doc.text(k.value, bx + 2.5, by + 9.6);
+        });
+
+        y += boxH * 2 + boxGap + 5.5;
+
+        // TABEL 1: PENJUALAN HARIAN
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(...navy);
+        doc.text('1. Rincian Penjualan Harian', margin, y);
+        y += 2;
+
+        const salesRows = state.sales.length
+          ? state.sales.map((s) => [s.nota, s.method, formatRp(s.amount)])
+          : [['-', 'Belum ada penjualan', 'Rp 0']];
+
+        salesRows.push(
+          [
+            { content: 'Subtotal Cash', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [248, 250, 252] } },
+            { content: formatRp(t.salesCash), styles: { fontStyle: 'bold', halign: 'right', fillColor: [248, 250, 252] } }
+          ],
+          [
+            { content: 'Subtotal TBCA / QRIS', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [248, 250, 252] } },
+            { content: formatRp(t.salesTbca), styles: { fontStyle: 'bold', halign: 'right', fillColor: [248, 250, 252] } }
+          ],
+          [
+            { content: 'TOTAL PENJUALAN', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [226, 232, 240], textColor: navy } },
+            { content: formatRp(t.salesTotal), styles: { fontStyle: 'bold', halign: 'right', fillColor: [226, 232, 240], textColor: navy } }
+          ]
+        );
+
+        doc.autoTable({
+          startY: y,
+          margin: { left: margin, right: margin },
+          head: [['No. Nota', 'Metode Bayar', 'Nominal']],
+          body: salesRows,
+          theme: 'grid',
+          styles: { fontSize: 7.5, cellPadding: 1.5, lineColor: [226, 232, 240], textColor: [15, 23, 42] },
+          headStyles: { fillColor: navy, textColor: [255, 255, 255], fontStyle: 'bold' },
+          columnStyles: {
+            0: { cellWidth: 28 },
+            2: { halign: 'right', cellWidth: 36 }
+          }
+        });
+
+        y = doc.lastAutoTable.finalY + 4.5;
+
+        // TABEL 2: PENGELUARAN
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(...navy);
+        doc.text('2. Pengeluaran & Keterangan', margin, y);
+        y += 2;
+
+        const expenseRows = state.expenses.length
+          ? state.expenses.map((e) => [e.desc, e.source, formatRp(e.amount)])
+          : [['Tidak ada pengeluaran', '-', 'Rp 0']];
+
+        expenseRows.push([
+          { content: 'TOTAL PENGELUARAN', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [255, 241, 242], textColor: rose } },
+          { content: formatRp(t.expensesTotal), styles: { fontStyle: 'bold', halign: 'right', fillColor: [255, 241, 242], textColor: rose } }
+        ]);
+
+        doc.autoTable({
+          startY: y,
+          margin: { left: margin, right: margin },
+          head: [['Keterangan', 'Sumber', 'Nominal']],
+          body: expenseRows,
+          theme: 'grid',
+          styles: { fontSize: 7.5, cellPadding: 1.5, lineColor: [226, 232, 240], textColor: [15, 23, 42] },
+          headStyles: { fillColor: [136, 19, 55], textColor: [255, 255, 255], fontStyle: 'bold' },
+          columnStyles: {
+            1: { cellWidth: 22 },
+            2: { halign: 'right', cellWidth: 36 }
+          }
+        });
+
+        y = doc.lastAutoTable.finalY + 4.5;
+
+        // TABEL 3: PEMBAYARAN PIUTANG
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(...navy);
+        doc.text('3. Pembayaran Piutang (Terpisah dari Omzet)', margin, y);
+        y += 2;
+
+        const recRows = state.receivables.length
+          ? state.receivables.map((r) => [r.customer, r.method, formatRp(r.amount)])
+          : [['Tidak ada pembayaran piutang', '-', 'Rp 0']];
+
+        recRows.push([
+          { content: 'TOTAL PEMBAYARAN PIUTANG', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [238, 242, 255], textColor: indigo } },
+          { content: formatRp(t.receivablesTotal), styles: { fontStyle: 'bold', halign: 'right', fillColor: [238, 242, 255], textColor: indigo } }
+        ]);
+
+        doc.autoTable({
+          startY: y,
+          margin: { left: margin, right: margin },
+          head: [['Pelanggan', 'Keterangan / Rekening', 'Nominal']],
+          body: recRows,
+          theme: 'grid',
+          styles: { fontSize: 7.5, cellPadding: 1.5, lineColor: [226, 232, 240], textColor: [15, 23, 42] },
+          headStyles: { fillColor: indigo, textColor: [255, 255, 255], fontStyle: 'bold' },
+          columnStyles: {
+            0: { cellWidth: 36 },
+            2: { halign: 'right', cellWidth: 36 }
+          }
+        });
+
+        y = doc.lastAutoTable.finalY + 5;
+
+        if (y + 22 > pageHeight - 6) {
+          doc.addPage('a5', 'portrait');
+          y = 12;
+        }
+
+        // REKONSILIASI KAS TUNAI (SETORAN FISIK)
+        doc.setFillColor(248, 250, 252);
+        doc.setDrawColor(203, 213, 225);
+        doc.roundedRect(margin, y, contentWidth, 20, 1.8, 1.8, 'FD');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.8);
+        doc.setTextColor(...navy);
+        doc.text('REKONSILIASI KAS TUNAI (SETORAN FISIK)', margin + 3, y + 4.8);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(51, 65, 85);
+        doc.text(`Cash Masuk (Penjualan Cash${t.receivablesCash > 0 ? ' + Piutang Cash' : ''})`, margin + 3, y + 9.5);
+        doc.text(formatRp(t.totalCashIn), pageWidth - margin - 3, y + 9.5, { align: 'right' });
+
+        doc.text('Dikurangi: Pengeluaran Cash', margin + 3, y + 13.3);
+        doc.text(`(${formatRp(t.expensesCash)})`, pageWidth - margin - 3, y + 13.3, { align: 'right' });
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(...emerald);
+        doc.text('SISA CASH FISIK DI TANGAN', margin + 3, y + 17.8);
+        doc.text(formatRp(t.netCash), pageWidth - margin - 3, y + 17.8, { align: 'right' });
+
+        const fileDate = state.date || getTodayISO();
+        doc.save(`Laporan_Harian_A5_${fileDate}.pdf`);
+        showToast(`PDF A5 Laporan_Harian_A5_${fileDate}.pdf berhasil diunduh.`, 'success');
+      } catch (err) {
+        console.error('Error membuat PDF:', err);
+        showToast('Terjadi kendala saat membuat PDF. Coba gunakan tombol Cetak.', 'error');
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // CETAK LANGSUNG UKURAN A5 (BERFUNGSI 100% OFFLINE)
+    // -----------------------------------------------------------------------
+    function printReport() {
+      const t = getTotals();
+      const area = document.getElementById('print-area');
+
+      const salesHtml = state.sales.length
+        ? state.sales
+            .map(
+              (s) => `
+            <tr>
+              <td style="border:1px solid #cbd5e1;padding:3px 6px;font-weight:600;">${escapeHtml(s.nota)}</td>
+              <td style="border:1px solid #cbd5e1;padding:3px 6px;">${escapeHtml(s.method)}</td>
+              <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:right;">${formatRp(s.amount)}</td>
+            </tr>`
+            )
+            .join('')
+        : `<tr><td colspan="3" style="border:1px solid #cbd5e1;padding:4px;text-align:center;color:#64748b;">Belum ada data penjualan</td></tr>`;
+
+      const expHtml = state.expenses.length
+        ? state.expenses
+            .map(
+              (e) => `
+            <tr>
+              <td style="border:1px solid #cbd5e1;padding:3px 6px;">${escapeHtml(e.desc)}</td>
+              <td style="border:1px solid #cbd5e1;padding:3px 6px;">${escapeHtml(e.source)}</td>
+              <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:right;">${formatRp(e.amount)}</td>
+            </tr>`
+            )
+            .join('')
+        : `<tr><td colspan="3" style="border:1px solid #cbd5e1;padding:4px;text-align:center;color:#64748b;">Tidak ada pengeluaran</td></tr>`;
+
+      const recHtml = state.receivables.length
+        ? state.receivables
+            .map(
+              (r) => `
+            <tr>
+              <td style="border:1px solid #cbd5e1;padding:3px 6px;font-weight:600;">${escapeHtml(r.customer)}</td>
+              <td style="border:1px solid #cbd5e1;padding:3px 6px;">${escapeHtml(r.method)}</td>
+              <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:right;">${formatRp(r.amount)}</td>
+            </tr>`
+            )
+            .join('')
+        : `<tr><td colspan="3" style="border:1px solid #cbd5e1;padding:4px;text-align:center;color:#64748b;">Tidak ada pembayaran piutang</td></tr>`;
+
+      area.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid #102a43;padding-bottom:5px;margin-bottom:8px;">
+          <div style="font-size:12px;font-weight:800;color:#102a43;">LAPORAN HARIAN KAS &amp; PENJUALAN</div>
+          <div style="font-size:9px;font-weight:600;color:#334155;">${formatIndonesianDate(state.date)}</div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:9px;">
+          <div style="border:1px solid #cbd5e1;border-radius:5px;padding:5px 7px;background:#f8fafc;">
+            <div style="font-size:7.5px;color:#64748b;font-weight:700;">TOTAL PENJUALAN</div>
+            <div style="font-size:11px;font-weight:800;color:#102a43;margin-top:1px;">${formatRp(t.salesTotal)}</div>
+          </div>
+          <div style="border:1px solid #a7f3d0;border-radius:5px;padding:5px 7px;background:#ecfdf5;">
+            <div style="font-size:7.5px;color:#065f46;font-weight:700;">SISA KAS TUNAI (FISIK)</div>
+            <div style="font-size:11px;font-weight:800;color:#065f46;margin-top:1px;">${formatRp(t.netCash)}</div>
+          </div>
+          <div style="border:1px solid #fecdd3;border-radius:5px;padding:5px 7px;background:#fff1f2;">
+            <div style="font-size:7.5px;color:#9f1239;font-weight:700;">TOTAL PENGELUARAN</div>
+            <div style="font-size:11px;font-weight:800;color:#9f1239;margin-top:1px;">${formatRp(t.expensesTotal)}</div>
+          </div>
+          <div style="border:1px solid #c7d2fe;border-radius:5px;padding:5px 7px;background:#eef2ff;">
+            <div style="font-size:7.5px;color:#312e81;font-weight:700;">PEMBAYARAN PIUTANG</div>
+            <div style="font-size:11px;font-weight:800;color:#312e81;margin-top:1px;">${formatRp(t.receivablesTotal)}</div>
+          </div>
+        </div>
+
+        <div style="font-weight:700;margin-bottom:3px;color:#102a43;">1. Rincian Penjualan Harian</div>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:8px;">
+          <thead>
+            <tr style="background:#102a43;color:#fff;">
+              <th style="border:1px solid #102a43;padding:3px 6px;text-align:left;width:24%;">No. Nota</th>
+              <th style="border:1px solid #102a43;padding:3px 6px;text-align:left;">Metode</th>
+              <th style="border:1px solid #102a43;padding:3px 6px;text-align:right;width:28%;">Nominal</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${salesHtml}
+            <tr style="background:#f8fafc;font-weight:600;">
+              <td colspan="2" style="border:1px solid #cbd5e1;padding:3px 6px;">Subtotal Cash</td>
+              <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:right;">${formatRp(t.salesCash)}</td>
+            </tr>
+            <tr style="background:#f8fafc;font-weight:600;">
+              <td colspan="2" style="border:1px solid #cbd5e1;padding:3px 6px;">Subtotal TBCA / QRIS</td>
+              <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:right;">${formatRp(t.salesTbca)}</td>
+            </tr>
+            <tr style="background:#e2e8f0;font-weight:800;">
+              <td colspan="2" style="border:1px solid #cbd5e1;padding:3px 6px;">TOTAL PENJUALAN</td>
+              <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:right;">${formatRp(t.salesTotal)}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div style="font-weight:700;margin-bottom:3px;color:#102a43;">2. Pengeluaran &amp; Keterangan</div>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:8px;">
+          <thead>
+            <tr style="background:#881337;color:#fff;">
+              <th style="border:1px solid #881337;padding:3px 6px;text-align:left;">Keterangan</th>
+              <th style="border:1px solid #881337;padding:3px 6px;text-align:left;width:18%;">Sumber</th>
+              <th style="border:1px solid #881337;padding:3px 6px;text-align:right;width:28%;">Nominal</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${expHtml}
+            <tr style="background:#fff1f2;font-weight:800;color:#9f1239;">
+              <td colspan="2" style="border:1px solid #cbd5e1;padding:3px 6px;">TOTAL PENGELUARAN</td>
+              <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:right;">${formatRp(t.expensesTotal)}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div style="font-weight:700;margin-bottom:3px;color:#102a43;">3. Pembayaran Piutang</div>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:9px;">
+          <thead>
+            <tr style="background:#312e81;color:#fff;">
+              <th style="border:1px solid #312e81;padding:3px 6px;text-align:left;width:28%;">Pelanggan</th>
+              <th style="border:1px solid #312e81;padding:3px 6px;text-align:left;">Keterangan / Rekening</th>
+              <th style="border:1px solid #312e81;padding:3px 6px;text-align:right;width:28%;">Nominal</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${recHtml}
+            <tr style="background:#eef2ff;font-weight:800;color:#312e81;">
+              <td colspan="2" style="border:1px solid #cbd5e1;padding:3px 6px;">TOTAL PEMBAYARAN PIUTANG</td>
+              <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:right;">${formatRp(t.receivablesTotal)}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div style="border:1px solid #cbd5e1;border-radius:5px;padding:7px;background:#f8fafc;">
+          <div style="font-weight:700;color:#102a43;margin-bottom:4px;">REKONSILIASI KAS TUNAI (SETORAN FISIK)</div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:2px;">
+            <span>Cash Masuk (Penjualan Cash${t.receivablesCash > 0 ? ' + Piutang Cash' : ''})</span>
+            <span>${formatRp(t.totalCashIn)}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+            <span>Dikurangi: Pengeluaran Cash</span>
+            <span>(${formatRp(t.expensesCash)})</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-weight:800;color:#065f46;border-top:1px solid #cbd5e1;padding-top:4px;">
+            <span>SISA CASH FISIK DI TANGAN</span>
+            <span>${formatRp(t.netCash)}</span>
+          </div>
+        </div>
+      `;
+
+      window.print();
+    }
+
+    // -----------------------------------------------------------------------
+    // EVENT LISTENERS
+    // -----------------------------------------------------------------------
+    function initEvents() {
+      document.getElementById('input-date').addEventListener('change', (e) => {
+        state.date = e.target.value || getTodayISO();
+        document.getElementById('header-date-display').textContent = formatIndonesianDate(state.date);
+        saveState();
+      });
+
+      const notaDigitsEl = document.getElementById('sale-nota-digits');
+      notaDigitsEl.addEventListener('input', (e) => {
+        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 3);
+      });
+
+      ['sale-amount', 'expense-amount', 'rec-amount'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', (e) => {
+          e.target.value = formatNumberInput(e.target.value);
+        });
+      });
+
+      ['sale-nota-digits', 'sale-amount'].forEach((id) => {
+        document.getElementById(id).addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            addSale();
+          }
+        });
+      });
+
+      ['expense-desc', 'expense-amount'].forEach((id) => {
+        document.getElementById(id).addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            addExpense();
+          }
+        });
+      });
+
+      ['rec-customer', 'rec-method', 'rec-amount'].forEach((id) => {
+        document.getElementById(id).addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            addReceivable();
+          }
+        });
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      syncDateInput();
+      setSaleMethod('Cash');
+      initEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
