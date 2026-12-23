@@ -1193,14 +1193,10 @@
     <header class="app-header">
       <div class="header-row">
         <div class="header-title-wrap">
-          <h1 class="header-title">Laporan Harian Kas</h1>
+          <h1 id="header-title-trigger" class="header-title">Laporan Harian Kas</h1>
           <p id="header-date-display" class="header-date">-</p>
         </div>
         <div class="header-actions">
-          <button type="button" id="btn-header-gsheet" onclick="openGSheetModal()" class="btn-header btn-header-gsheet" title="Pengaturan Google Sheet">
-            <span id="header-gsheet-dot" class="status-dot status-dot-off"></span>
-            G-Sheet
-          </button>
           <button type="button" onclick="requestResetReport()" class="btn-header btn-header-reset">
             Reset
           </button>
@@ -3011,6 +3007,25 @@
     // EVENT LISTENERS
     // -----------------------------------------------------------------------
     function initEvents() {
+      // Pintasan rahasia admin: ketuk judul "Laporan Harian Kas" 5x cepat jika suatu saat perlu ubah link G-Sheet
+      let titleTapCount = 0;
+      let titleTapTimer = null;
+      const titleTrigger = document.getElementById('header-title-trigger');
+      if (titleTrigger) {
+        titleTrigger.addEventListener('click', () => {
+          titleTapCount += 1;
+          clearTimeout(titleTapTimer);
+          if (titleTapCount >= 5) {
+            titleTapCount = 0;
+            openGSheetModal();
+          } else {
+            titleTapTimer = setTimeout(() => {
+              titleTapCount = 0;
+            }, 1500);
+          }
+        });
+      }
+
       document.getElementById('input-date').addEventListener('change', (e) => {
         state.date = e.target.value || getTodayISO();
         document.getElementById('header-date-display').textContent = formatIndonesianDate(state.date);
